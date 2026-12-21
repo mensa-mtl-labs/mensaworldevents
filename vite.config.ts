@@ -1,18 +1,20 @@
+import { staticPaths } from "./src/paths.ts";
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
+const base = (process.env.BASE_PATH || "/").replace(/\/$/, "");
 export default defineConfig({
-  base: process.env.BASE_PATH || "/",
-  define: {
-    "import.meta.env.BUILD_DATE": JSON.stringify(
-      new Date().toISOString().slice(0, 10),
-    ),
-  },
+  base: base + "/",
   plugins: [
     tanstackStart({
-      prerender: { enabled: true, crawlLinks: false },
-      pages: [{ path: "/" }],
+      prerender: {
+        enabled: true,
+        crawlLinks: false,
+        autoStaticPathsDiscovery: false,
+        concurrency: 6,
+      },
+      pages: staticPaths().map((path) => ({ path: base + path })),
     }),
     react(),
     tailwind(),

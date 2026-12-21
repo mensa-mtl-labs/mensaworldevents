@@ -20,7 +20,7 @@ import {
   Radio,
   X,
 } from "lucide-react";
-import { type EventItem } from "./catalog";
+import { type Filters, type EventItem } from "./catalog";
 import { useText } from "./i18n";
 // JSON imports widen the discriminants of the bundled TopoJSON geometry.
 const topology = atlas as unknown as Parameters<typeof feature>[0];
@@ -98,6 +98,8 @@ export function Globe() {
 type Props = {
   items: EventItem[];
 
+  state?: Filters;
+  update?: (patch: Filters) => void;
   locate?: () => void;
   center?: { x: number; y: number };
   radius?: number;
@@ -117,18 +119,28 @@ export function Atlas({
   locate,
   center,
   radius,
+  state = {},
+  update = () => {},
 }: Props) {
   const { t } = useText();
-  const [rotation, rotate] = useState(0),
-    [globe, setGlobe] = useState(false),
-    [heat, heatmap] = useState(false),
-    [virtual, layer] = useState(false);
-  const remoteOnly = items.every((e) => e.format === 1);
-  const showRemote = virtual || remoteOnly;
-  const [zoom, setZoom] = useState(mini ? 3 : 1),
-    [pan, setPan] = useState([0, 0]),
-    [area, limit] = useState(false),
-    [selected, select] = useState("");
+  const [preview, setPreview] = useState<[number, number]>();
+  const [miniZoom, setMiniZoom] = useState(3);
+  const globe = state.projection === "globe",
+    heat = state.density === "yes",
+    virtual = state.layer === "online",
+    area = state.area === "yes";
+  const selected = state.marker || "";
+  const select = (key: string) => update({ marker: key || undefined });
+  const remoteOnly = items.every((e) => e.format === 1),
+    showRemote = virtual || remoteOnly;
+  const zoom = mini
+    ? miniZoom
+    : Math.min(18, Math.max(1, Number(state.zoom || 1)));
+  const [lng, lat] = preview || [
+    Math.max(-180, Math.min(180, Number(state.lng || 0))),
+    Math.max(-90, Math.min(90, Number(state.lat || (globe ? 17 : 0)))),
+  ];
+  const rotation = -lng;
   const selection = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const clearSelection = () => {
@@ -163,7 +175,10 @@ export function Atlas({
   const drag = useRef<number[]>([]),
     box = useRef<HTMLDivElement>(null);
   const projection = globe
-    ? geoOrthographic().rotate([rotation, -17]).scale(211).translate([400, 225])
+    ? geoOrthographic()
+        .rotate([rotation, -lat])
+        .scale(211)
+        .translate([400, 225])
     : geoNaturalEarth1().fitExtent(
         [
           [8, 10],
@@ -174,10 +189,13 @@ export function Atlas({
   const draw = geoPath(projection);
   const outlines = useMemo(
     () => ({ world: draw(earth) || "", grid: draw(grid) || "" }),
-    [rotation, globe],
+    [rotation, globe, globe ? lat : 0],
   );
   const pos = (e: EventItem) => projection([e.place!.x, e.place!.y])!;
   const origin = mini && items[0]?.place ? pos(items[0]) : [400, 225];
+  const focus = projection([lng, lat])!;
+  const pan =
+    mini || globe ? [0, 0] : [(400 - focus[0]) * zoom, (225 - focus[1]) * zoom];
   const tx = 400 + pan[0] - zoom * origin[0],
     ty = 225 + pan[1] - zoom * origin[1];
   const coords = (e: EventItem) => {
@@ -195,6 +213,7 @@ export function Atlas({
   items.forEach((e) => {
     if (
       !e.place ||
+      e.program?.parentId ||
       (!showRemote && e.format === 1) ||
       !onFace(e) ||
       (area && !inView(e))
@@ -205,8 +224,13 @@ export function Atlas({
   });
   function scale(delta: number) {
     const z = Math.max(1, Math.min(18, zoom * delta));
-    setZoom(z);
-    setPan(z === 1 ? [0, 0] : pan.map((n) => (n * z) / zoom));
+    if (mini) setMiniZoom(z);
+    else
+      update({
+        zoom: z === 1 ? undefined : String(+z.toFixed(5)),
+        marker: undefined,
+        ...(z === 1 ? { lat: undefined, lng: undefined } : {}),
+      });
   }
   const clusters: EventItem[][] = [];
   for (const entries of groups.values()) {
@@ -232,26 +256,37 @@ export function Atlas({
             aria-pressed={showRemote}
             disabled={remoteOnly}
             onClick={() => {
-              layer(!virtual);
-              select("");
+              update({
+                layer: virtual ? undefined : "online",
+                marker: undefined,
+              });
             }}
           >
             <Layers />
             {t("Couche en ligne|Online layer|线上图层|طبقة الإنترنت")}
           </button>
-          <button aria-pressed={area} onClick={() => limit(!area)}>
+          <button
+            aria-pressed={area}
+            onClick={() => update({ area: area ? undefined : "yes" })}
+          >
             {t("Zone visible|Visible area|当前区域|النطاق المرئي")}
           </button>
-          <button aria-pressed={heat} onClick={() => heatmap(!heat)}>
+          <button
+            aria-pressed={heat}
+            onClick={() => update({ density: heat ? undefined : "yes" })}
+          >
             {t("Densité|Density|密度|الكثافة")}
           </button>
           <button
             aria-label="Globe"
             onClick={() => {
-              select("");
-              setGlobe(!globe);
-              setPan([0, 0]);
-              setZoom(1);
+              update({
+                marker: undefined,
+                projection: globe ? undefined : "globe",
+                zoom: undefined,
+                lat: undefined,
+                lng: undefined,
+              });
             }}
           >
             {globe ? <MapIcon /> : <Globe2 />}
@@ -279,18 +314,33 @@ export function Atlas({
           viewBox="0 0 800 450"
           className="earth"
           onPointerDown={(e) => {
-            drag.current = [e.clientX, e.clientY, ...pan, rotation];
+            if (mini) return;
+            drag.current = [e.clientX, e.clientY, ...focus, lng, lat];
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
             if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            const [x, y, a, b, r] = drag.current,
-              k = 800 / e.currentTarget.clientWidth;
-            if (globe) rotate(r + ((e.clientX - x) * k) / 4);
-            setPan([
-              globe ? 0 : a + (e.clientX - x) * k,
-              b + (e.clientY - y) * k,
-            ]);
+            const [x, y, a, b, startLng, startLat] = drag.current;
+            const k = 800 / e.currentTarget.clientWidth / zoom;
+            const dx = (e.clientX - x) * k,
+              dy = (e.clientY - y) * k;
+            const center = globe
+              ? [startLng - dx / 4, startLat + dy / 4]
+              : projection.invert?.([a - dx, b - dy]);
+            if (center && center.every(Number.isFinite))
+              setPreview([
+                ((center[0] + 540) % 360) - 180,
+                Math.max(-90, Math.min(90, center[1])),
+              ]);
+          }}
+          onLostPointerCapture={() => {
+            if (preview) {
+              update({
+                lng: String(+preview[0].toFixed(5)),
+                lat: String(+preview[1].toFixed(5)),
+              });
+              setPreview(undefined);
+            }
           }}
         >
           <g transform={`translate(${tx} ${ty}) scale(${zoom})`}>

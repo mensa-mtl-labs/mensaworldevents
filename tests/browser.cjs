@@ -9,7 +9,7 @@ const server = http
       /^\/events\//,
       "",
     );
-    if (!p) p = "index.html";
+    if (!p || p.endsWith("/")) p += "index.html";
     if (
       !/^[a-zA-Z0-9._/-]+$/.test(p) ||
       p.includes("..") ||
@@ -60,6 +60,7 @@ const server = http
     const click = async (s) => p.locator(s).first().click();
     try {
       await p.goto(url);
+      await p.waitForURL(/\/login\//);
       await snap("login");
       assert.equal(await p.locator("html").getAttribute("lang"), "en");
       await click("form .primary");
@@ -83,12 +84,11 @@ const server = http
         (await first.locator(".cardInfo b").allInnerTexts())
           .slice(0, 3)
           .map((s) => s.split(" ")[0]),
-        ["EMAG", "AMG", "GLAM"],
+        ["AMG", "IBD", "Silvensa"],
       );
       await arrows.last().click();
       await pageAt(3);
       await snap("national");
-      await arrows.last().click();
       await first.locator(".shelfArrow:last-child:disabled").waitFor();
       assert(
         await first
@@ -99,8 +99,6 @@ const server = http
               row.getBoundingClientRect().right + 1,
           ),
       );
-      await arrows.first().click();
-      await pageAt(3);
       await arrows.first().click();
       await first
         .locator(
@@ -114,7 +112,7 @@ const server = http
       });
       assert(await arrows.first().isDisabled());
       await p.locator(".prefs select").selectOption("fr");
-      await click(".eventCard");
+      await click('.eventCard[href$="/events/2027/emag-villach/"]');
       await snap("detail");
       const maps = new URL(
         await p.locator(".placeBlock a").getAttribute("href"),
@@ -124,14 +122,14 @@ const server = http
         "https://www.google.com/maps/search/",
       );
       assert.equal(maps.searchParams.get("api"), "1");
-      assert.equal(maps.searchParams.get("query"), "50.08,14.42");
+      assert.match(maps.searchParams.get("query"), /Congress Center Villach/);
       assert.equal(await p.locator("dialog, .eventPage select").count(), 0);
       await p.locator(".prefs select").selectOption("en");
       assert.equal(
         await p.locator(".eventPage h1").innerText(),
-        "EMAG · European Mensas Annual Gathering",
+        "EMAG · European Mensa Annual Gathering",
       );
-      assert.match(await p.locator(".description").innerText(), /Five days/);
+      assert.match(await p.locator(".description").innerText(), /Villach/);
       assert.equal(await p.locator("html").getAttribute("lang"), "en");
       await p.locator(".prefs select").selectOption("fr");
       await click(".backLink");
@@ -161,14 +159,18 @@ const server = http
       for (const card of cardsAtPin)
         assert(selectedCities.some((city) => card.includes(city)));
       await snap("map-selection");
+      await p.waitForURL(/marker=/);
+      await p.reload();
+      await p.waitForSelector(".pin.chosen");
       await selectedCards.first().click();
       await click(".backLink");
       await p.waitForSelector(".pin.chosen");
       await click(".pinEvents .dismiss");
       assert.equal(await selectedCards.count(), 0);
       await click("nav button:nth-child(3)");
+      await p.locator(".prefs select").selectOption("fr");
       await snap("cal");
-      const { anchor, day } = await import("../src/catalog.ts");
+      const { anchor, day, events } = await import("../src/catalog.ts");
       const iso = (offset) =>
         new Date(anchor + offset * day).toISOString().slice(0, 10);
       const cursor = p.locator('input[aria-label="Date"]');
@@ -234,8 +236,9 @@ const server = http
       );
       await p.reload();
       await p.waitForSelector(".dayHeading[aria-pressed=true]");
+      assert.equal(new URL(p.url()).searchParams.get("mode"), "week");
       assert.equal(await cursor.inputValue(), a);
-      await p.goto(url + "?view=calendar");
+      await p.goto(url + "calendar/");
       await click("nav button:nth-child(4)");
       await snap("online");
       await click("header .brand");
@@ -265,29 +268,70 @@ const server = http
       assert.equal(await p.locator("dialog").count(), 0);
       await click(".backLink");
       await click("header .tools>button:last-child");
-      await p.goto(url + "?id=mwe-101");
+      await p.goto(url + "events/2026/silvensa/");
+      await p.waitForURL(/login\/\?redirect=/);
       await click(".loginBox .primary");
-      assert((await p.locator(".eventPage h1").count()) === 1);
+      await p.waitForSelector(".eventPage h1");
+      assert.equal(await p.locator(".eventPage h1").innerText(), "Silvensa");
+      await p.reload();
+      await p.waitForSelector(".eventPage");
       await click(".backLink");
-      await p.goto(url + "?id=mwe-105");
+      await p.goto(url + "events/2027/10/amg-malaysia/");
+      await p.waitForSelector(".related .eventCard");
+      assert.equal(await p.locator(".related .eventCard").count(), 3);
+      await click('.related a[href*="amg-day-tours"]');
+      await p.waitForSelector(".parentEvent");
+      assert.equal(await p.locator(".placeBlock a").count(), 0);
+      await click(".parentEvent");
+      await p.waitForSelector(".related");
+      await p.goto(url + "events/2027/10/ibd-korea/");
+      await p.waitForSelector(".programDetails");
+      assert.equal(await p.locator(".programDetails a").count(), 1);
+      await p.goto(url);
+      await click(".shelfActions button");
+      await p.waitForURL(/collection=major-gatherings/);
+      await p.reload();
+      await p.waitForSelector(".eventCard");
+      assert.deepEqual(
+        (await p.locator(".eventCard .cardInfo b").allInnerTexts()).map(
+          (s) => s.split(" ")[0],
+        ),
+        ["AMG", "IBD", "Silvensa", "EMAG", "AG", "GLAM"],
+      );
+      await click('a[href*="ag-us-atlanta"]');
+      await p.waitForSelector(
+        '.programDetails a[href="https://ag.us.mensa.org/"]',
+      );
+      await p.goto(
+        url + "events/2027/06/mensa-canada-national-gathering-montreal/",
+      );
+      await click(".related .eventCard");
+      await p.waitForURL(/06\/12\/mensa-canada-anniversary-gala/);
+      await p.waitForSelector(".placeBlock a");
+      await click(".parentEvent");
+      await p.waitForSelector(".related");
+      const { eventPath } = await import("../src/paths.ts");
+      await p.goto(url + eventPath(events[4]).slice(1) + "/");
       await p.locator(".prefs select").selectOption("ar");
       await p.waitForSelector(".fallback");
       assert.equal(await p.locator("html").getAttribute("dir"), "rtl");
       assert.equal(await p.locator(".description").getAttribute("lang"), "fr");
       await p.locator(".prefs select").selectOption("fr");
       assert.equal(await p.locator(".fallback").count(), 0);
-      await p.goto(url + "?view=calendar&archive=replay");
+      await p.goto(url + "calendar/?archive=replay");
       await p.waitForSelector(".agenda .calitem");
       assert.equal(await p.locator(".agenda .calitem").count(), 5);
-      await p.goto(url + "?view=map");
+      await p.goto(url + "map/");
       await click(".pin");
       await p.waitForSelector(".pinEvents");
       await snap("map-mobile");
       await click(".pinEvents .dismiss");
       await click(".floating");
-      await p.waitForURL(/view=online/);
+      await p.waitForURL(/\/online\//);
       await p.waitForSelector("main .eventCard");
-      await p.goto(url + "?view=results&cat=0,1");
+      await p.goto(
+        url + "events/?category=international-gatherings,national-gatherings",
+      );
       await p.locator(".prefs select").selectOption("fr");
       await p.waitForSelector(".eventCard");
       assert(
@@ -301,22 +345,22 @@ const server = http
         "0,1",
       );
       await click(".filterPanel .dismiss");
-      await p.goto(url + "?view=online");
+      await p.goto(url + "online/");
       await p.getByText("Replays", { exact: true }).first().click();
       await click("nav button");
       await p.waitForSelector("main section");
-      await p.goto(url + "?view=directory");
-      await p.goto(url + "?profile=FB");
+      await p.goto(url + "organizations/");
+      await p.goto(url + "organizations/far-and-bright/");
       await p.waitForSelector(".profilePage .eventCard");
       assert.equal(await p.locator(".profilePage .eventCard").count(), 3);
       await p.waitForSelector(
         '.profilePage a[href="https://farandbright.org/"]',
       );
       await snap("farandbright");
-      await p.goto(url + "?view=results&center=DE-MUC&radius=25");
+      await p.goto(url + "events/?city=munich-de&radius=25");
       await p.waitForSelector(".eventCard");
       assert.equal(await p.locator(".eventCard").count(), 3);
-      await p.goto(url + "?view=directory");
+      await p.goto(url + "organizations/");
       await click(".org");
       await p.waitForSelector(".profilePage .eventCard");
       await click(".profilePage .eventCard");
@@ -330,19 +374,19 @@ const server = http
       await snap("chinese");
       await p.locator(".prefs select").selectOption("en");
       await snap("english");
-      await p.goto(url + "?view=calendar");
+      await p.goto(url + "calendar/");
       for (let i = 0; i < 5; i++) {
         await p.locator("main .toolbar button").nth(i).click();
         await p.waitForTimeout(100);
       }
-      await p.goto(url + "?view=home");
+      await p.goto(url + "");
       await p.locator(".query input").fill("Prague");
       await click(".searchbar .primary");
       await p.waitForSelector(".eventCard");
       await p.reload();
       await p.waitForSelector(".eventCard");
       assert.equal(await p.locator(".query input").inputValue(), "Prague");
-      await p.goto(url + "?view=map");
+      await p.goto(url + "map/");
       await p.locator(".prefs select").selectOption("fr");
       await click('[aria-label="Zoom +"]');
       await click('[aria-label="Zoom −"]');
@@ -353,7 +397,7 @@ const server = http
       await click("nav button");
       await p.goBack();
       await p.waitForSelector(".mapframe");
-      await p.goto(url + "?view=online");
+      await p.goto(url + "online/");
       await p.getByText("Replays", { exact: true }).first().click();
       await click(".eventCard");
       await p.waitForSelector('.eventPage a[href*="youtube.com/watch"]');
@@ -362,6 +406,58 @@ const server = http
       await p.locator("input[name=pass]").fill("invalid");
       await click(".loginBox .primary");
       await p.waitForSelector("[role=alert]");
+      await p.goto(url + "events/2027/01/01/?country=NO");
+      await click(".loginBox .primary");
+      await p.waitForSelector(".eventCard");
+      assert.match(
+        await p.locator(".eventCard").first().innerText(),
+        /Silvensa/,
+      );
+      await click(".eventCard");
+      await p.waitForURL(/events\/2026\/silvensa\/$/);
+      await p
+        .locator(".breadcrumbs")
+        .getByRole("link", { name: "2026" })
+        .click();
+      await p.waitForURL(/events\/2026\/$/);
+      await p.locator(".archivePicker select").nth(1).selectOption("12");
+      await p.locator(".archivePicker select").nth(2).selectOption("31");
+      await p.waitForURL(/events\/2026\/12\/31\/$/);
+      await p.waitForSelector('a.eventCard[href$="/events/2026/silvensa/"]');
+      await p.goto(url + "map/?country=DE&zoom=3&lng=11&lat=49&density=yes");
+      await click('[aria-label="Zoom +"]');
+      await p.waitForURL((u) => u.searchParams.get("zoom") === "5.1");
+      await p.reload();
+      await click('[aria-label="Zoom −"]');
+      await p.waitForURL(
+        (u) =>
+          u.searchParams.get("zoom") === "3" &&
+          u.searchParams.get("lat") === "49",
+      );
+      await p.goto(url + "countries/germany/?language=de");
+      await p.waitForSelector(".eventCard");
+      await click("nav button:nth-child(2)");
+      await p.waitForURL(
+        (u) =>
+          u.pathname.endsWith("/map/") &&
+          u.searchParams.get("country") === "DE" &&
+          u.searchParams.get("language") === "de",
+      );
+      await p.goto(url + "categories/games/");
+      await p.waitForSelector(".eventCard");
+      await p.goto(url + "events/?country=DE,US&language=en,de");
+      await p.waitForSelector(".eventCard");
+      await click(".searchbar button:nth-child(3)");
+      await p.locator('.filterPanel [data-filter="country"] summary').click();
+      await p
+        .locator('.filterPanel [data-filter="country"] input[value="JP"]')
+        .check();
+      await p.waitForURL((u) => u.searchParams.get("country") === "DE,US,JP");
+      await p.goto(url + "events/?page=2&sort=latest");
+      await p.waitForSelector('.pagination [aria-current="page"]');
+      await snap("catalog");
+      await p.goto(url + "events/2026/silvensa/");
+      await snap("silvensa");
       assert.deepEqual(errors, []);
       console.log("OK");
     } catch (e) {

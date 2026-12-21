@@ -1,36 +1,46 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { day, dateKey, type EventItem } from "./catalog";
+import { day, dateKey, type Filters, type EventItem } from "./catalog";
 import { useText } from "./i18n";
 export function Calendar({
   items,
   zone,
-  startDate,
-  endDate,
+  state,
+  update,
   open,
-  range,
 }: {
   items: EventItem[];
   zone: string;
-  startDate?: string;
-  endDate?: string;
+  state: Filters;
+  update: (patch: Filters) => void;
   open: (e: EventItem) => void;
-  range: (a?: string, b?: string) => void;
 }) {
-  const { t, date, info, period } = useText();
+  const { t, date, info, period, country } = useText();
+  const { from: startDate, to: endDate } = state;
   const today = Date.parse(dateKey(Date.now(), zone).slice(0, 10));
   // Calendar days are represented at UTC midnight, independent of DST.
-  const firstDay = items.length
-    ? dateKey(Math.min(...items.map((e) => e.start)), zone).slice(0, 10)
-    : undefined;
-  const anchor = startDate || firstDay || endDate;
-  const [cursor, go] = useState(() => (anchor ? Date.parse(anchor) : today));
-  const [mode, view] = useState(innerWidth < 680 ? 4 : 1),
-    [start, pick] = useState("");
-  useEffect(() => {
-    pick("");
-    if ((startDate || endDate) && anchor) go(Date.parse(anchor));
-  }, [startDate, endDate, anchor]);
+  const startDay = (e: EventItem) =>
+    dateKey(e.start, e.program ? e.zone : zone).slice(0, 10);
+  const endDay = (e: EventItem) =>
+    dateKey(e.end - 1, e.program ? e.zone : zone).slice(0, 10);
+  const firstDay = items.length ? items.map(startDay).sort()[0] : undefined;
+  const modes = ["year", "month", "week", "day", "agenda"];
+  const mode = state.mode
+    ? modes.indexOf(state.mode)
+    : innerWidth < 680
+      ? 4
+      : 1;
+  const cursor = Date.parse(
+    state.date || startDate || firstDay || endDate || keyOf(today),
+  );
+  const [start, pick] = useState("");
+  function keyOf(n: number) {
+    return new Date(n).toISOString().slice(0, 10);
+  }
+  const go = (n: number, i = mode) =>
+    update({ date: keyOf(n), mode: modes[i] });
+  const range = (from?: string, to?: string) =>
+    update({ from, to, date: from || keyOf(cursor), mode: modes[mode] });
   const d = new Date(cursor),
     year = d.getUTCFullYear(),
     month = d.getUTCMonth();
@@ -50,7 +60,7 @@ export function Calendar({
     cursor,
     cursor,
   ][mode];
-  const key = (n: number) => new Date(n).toISOString().slice(0, 10);
+  const key = keyOf;
   const selected = (value: string) =>
     start
       ? value === start
@@ -63,16 +73,12 @@ export function Calendar({
       return;
     }
     const [x, y] = [start, value].sort();
-    go(Date.parse(x));
+
     range(x, y);
     pick("");
   }
   const during = (a: number, b = a) =>
-    items.filter(
-      (e) =>
-        dateKey(e.start, zone).slice(0, 10) <= key(b) &&
-        dateKey(e.end - 1, zone).slice(0, 10) >= key(a),
-    );
+    items.filter((e) => startDay(e) <= key(b) && endDay(e) >= key(a));
   function step(n: number) {
     go(
       mode === 0
@@ -92,11 +98,14 @@ export function Calendar({
     >
       <small>
         {["●", "◉", "◐"][e.format]} {mode === 4 ? period(e, zone) : ""}{" "}
-        {cellDate && dateKey(e.start, zone).slice(0, 10) < cellDate
+        {cellDate && startDay(e) < cellDate
           ? t("Suite|Continued|续|متابعة")
-          : date(e.start, zone, { hour: "2-digit", minute: "2-digit" })}
+          : e.program
+            ? ""
+            : date(e.start, zone, { hour: "2-digit", minute: "2-digit" })}
       </small>
-      {info(e).title} · {e.place?.city || "Online"}
+      {info(e).title} ·{" "}
+      {e.program?.parentId ? country(e.place!.code) : e.place?.city || "Online"}
     </button>
   );
   return (
@@ -114,7 +123,7 @@ export function Calendar({
             aria-pressed={i === mode}
             onClick={() => {
               pick("");
-              view(i);
+              go(cursor, i);
             }}
           >
             {t(s)}
@@ -193,8 +202,7 @@ export function Calendar({
                     "%,var(--panel))",
                 }}
                 onClick={() => {
-                  go(a);
-                  view(1);
+                  go(a, 1);
                 }}
               >
                 {date(a, "UTC", { month: "long" })} · {count}
@@ -205,7 +213,7 @@ export function Calendar({
       ) : mode === 4 ? (
         <div className="agenda">
           {items
-            .filter((e) => dateKey(e.end - 1, zone).slice(0, 10) >= key(cursor))
+            .filter((e) => endDay(e) >= key(cursor))
             .sort((a, b) => a.start - b.start)
             .map((e) => card(e))}
         </div>
@@ -243,6 +251,8 @@ export function Calendar({
                         month: "short",
                       })}
                     </button>
+                    {mode !== 1 &&
+                      rows.filter((e) => e.program).map((e) => card(e, value))}
                     {mode === 1
                       ? rows.map((e) => card(e, value))
                       : Array.from({ length: 24 }, (_, h) => (
@@ -251,8 +261,8 @@ export function Calendar({
                             {rows
                               .filter(
                                 (e) =>
-                                  (dateKey(e.start, zone).slice(0, 10) ===
-                                  key(a)
+                                  !e.program &&
+                                  (startDay(e) === key(a)
                                     ? Number(dateKey(e.start, zone).slice(-2))
                                     : 0) === h,
                               )

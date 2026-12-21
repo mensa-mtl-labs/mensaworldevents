@@ -1,7 +1,8 @@
+import Portal from "../Portal";
 import {
   HeadContent,
   Scripts,
-  Outlet,
+  ClientOnly,
   createRootRoute,
 } from "@tanstack/react-router";
 import "@fontsource-variable/manrope";
@@ -21,7 +22,9 @@ export const Route = createRootRoute({
         <HeadContent />
       </head>
       <body>
-        <Outlet />
+        <ClientOnly fallback={<p>Mensa World Events…</p>}>
+          <Portal />
+        </ClientOnly>
         <Scripts />
       </body>
     </html>

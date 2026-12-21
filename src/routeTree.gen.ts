@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MapRouteImport } from './routes/map'
+import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
+import { Route as CountriesSlugRouteImport } from './routes/countries.$slug'
+import { Route as EventsIndexRouteImport } from './routes/events.index'
+import { Route as EventsSplatRouteImport } from './routes/events.$'
+import { Route as OnlineIndexRouteImport } from './routes/online.index'
+import { Route as OnlineReplaysRouteImport } from './routes/online.replays'
+import { Route as OrganizationsIndexRouteImport } from './routes/organizations.index'
+import { Route as OrganizationsSlugRouteImport } from './routes/organizations.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
+  id: '/categories/$slug',
+  path: '/categories/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountriesSlugRoute = CountriesSlugRouteImport.update({
+  id: '/countries/$slug',
+  path: '/countries/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsIndexRoute = EventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsSplatRoute = EventsSplatRouteImport.update({
+  id: '/events/$',
+  path: '/events/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnlineIndexRoute = OnlineIndexRouteImport.update({
+  id: '/online/',
+  path: '/online/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnlineReplaysRoute = OnlineReplaysRouteImport.update({
+  id: '/online/replays',
+  path: '/online/replays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizationsIndexRoute = OrganizationsIndexRouteImport.update({
+  id: '/organizations/',
+  path: '/organizations/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizationsSlugRoute = OrganizationsSlugRouteImport.update({
+  id: '/organizations/$slug',
+  path: '/organizations/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
+  '/login': typeof LoginRoute
+  '/map': typeof MapRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
+  '/countries/$slug': typeof CountriesSlugRoute
+  '/events/$': typeof EventsSplatRoute
+  '/online/replays': typeof OnlineReplaysRoute
+  '/organizations/$slug': typeof OrganizationsSlugRoute
+  '/events/': typeof EventsIndexRoute
+  '/online/': typeof OnlineIndexRoute
+  '/organizations/': typeof OrganizationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
+  '/login': typeof LoginRoute
+  '/map': typeof MapRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
+  '/countries/$slug': typeof CountriesSlugRoute
+  '/events/$': typeof EventsSplatRoute
+  '/online/replays': typeof OnlineReplaysRoute
+  '/organizations/$slug': typeof OrganizationsSlugRoute
+  '/events': typeof EventsIndexRoute
+  '/online': typeof OnlineIndexRoute
+  '/organizations': typeof OrganizationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
+  '/login': typeof LoginRoute
+  '/map': typeof MapRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
+  '/countries/$slug': typeof CountriesSlugRoute
+  '/events/$': typeof EventsSplatRoute
+  '/online/replays': typeof OnlineReplaysRoute
+  '/organizations/$slug': typeof OrganizationsSlugRoute
+  '/events/': typeof EventsIndexRoute
+  '/online/': typeof OnlineIndexRoute
+  '/organizations/': typeof OrganizationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/calendar'
+    | '/login'
+    | '/map'
+    | '/categories/$slug'
+    | '/countries/$slug'
+    | '/events/$'
+    | '/online/replays'
+    | '/organizations/$slug'
+    | '/events/'
+    | '/online/'
+    | '/organizations/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/calendar'
+    | '/login'
+    | '/map'
+    | '/categories/$slug'
+    | '/countries/$slug'
+    | '/events/$'
+    | '/online/replays'
+    | '/organizations/$slug'
+    | '/events'
+    | '/online'
+    | '/organizations'
+  id:
+    | '__root__'
+    | '/'
+    | '/calendar'
+    | '/login'
+    | '/map'
+    | '/categories/$slug'
+    | '/countries/$slug'
+    | '/events/$'
+    | '/online/replays'
+    | '/organizations/$slug'
+    | '/events/'
+    | '/online/'
+    | '/organizations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CalendarRoute: typeof CalendarRoute
+  LoginRoute: typeof LoginRoute
+  MapRoute: typeof MapRoute
+  CategoriesSlugRoute: typeof CategoriesSlugRoute
+  CountriesSlugRoute: typeof CountriesSlugRoute
+  EventsSplatRoute: typeof EventsSplatRoute
+  OnlineReplaysRoute: typeof OnlineReplaysRoute
+  OrganizationsSlugRoute: typeof OrganizationsSlugRoute
+  EventsIndexRoute: typeof EventsIndexRoute
+  OnlineIndexRoute: typeof OnlineIndexRoute
+  OrganizationsIndexRoute: typeof OrganizationsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categories/$slug': {
+      id: '/categories/$slug'
+      path: '/categories/$slug'
+      fullPath: '/categories/$slug'
+      preLoaderRoute: typeof CategoriesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/countries/$slug': {
+      id: '/countries/$slug'
+      path: '/countries/$slug'
+      fullPath: '/countries/$slug'
+      preLoaderRoute: typeof CountriesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/': {
+      id: '/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof EventsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/$': {
+      id: '/events/$'
+      path: '/events/$'
+      fullPath: '/events/$'
+      preLoaderRoute: typeof EventsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/online/': {
+      id: '/online/'
+      path: '/online'
+      fullPath: '/online/'
+      preLoaderRoute: typeof OnlineIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/online/replays': {
+      id: '/online/replays'
+      path: '/online/replays'
+      fullPath: '/online/replays'
+      preLoaderRoute: typeof OnlineReplaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizations/': {
+      id: '/organizations/'
+      path: '/organizations'
+      fullPath: '/organizations/'
+      preLoaderRoute: typeof OrganizationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizations/$slug': {
+      id: '/organizations/$slug'
+      path: '/organizations/$slug'
+      fullPath: '/organizations/$slug'
+      preLoaderRoute: typeof OrganizationsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CalendarRoute: CalendarRoute,
+  LoginRoute: LoginRoute,
+  MapRoute: MapRoute,
+  CategoriesSlugRoute: CategoriesSlugRoute,
+  CountriesSlugRoute: CountriesSlugRoute,
+  EventsSplatRoute: EventsSplatRoute,
+  OnlineReplaysRoute: OnlineReplaysRoute,
+  OrganizationsSlugRoute: OrganizationsSlugRoute,
+  EventsIndexRoute: EventsIndexRoute,
+  OnlineIndexRoute: OnlineIndexRoute,
+  OrganizationsIndexRoute: OrganizationsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

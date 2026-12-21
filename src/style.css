@@ -597,7 +597,8 @@ select {
 select {
   max-width: 100%;
 }
-main > label {
+main > label,
+main > .filterChoice {
   max-width: 360px;
 }
 .fields,
@@ -1244,6 +1245,18 @@ main > section {
   padding-top: 36px;
   align-items: start;
 }
+.programDetails p {
+  margin-top: 16px;
+  line-height: 1.6;
+}
+.parentEvent {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.related {
+  margin-bottom: 36px;
+}
+.related h2,
 .storyBody h2,
 .profilePage h2 {
   font-size: 26px;
@@ -1376,4 +1389,81 @@ main > section {
   * {
     transition: none !important;
   }
+}
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-block: 14px 22px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.breadcrumbs a {
+  display: inline;
+}
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.catalogTools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.catalogTools select {
+  padding: 8px;
+  font-size: 14px;
+  width: auto;
+}
+.pagination {
+  justify-content: center;
+}
+.pagination button[aria-current] {
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+.filterChoice {
+  min-width: 0;
+}
+.filterChoice details {
+  font-size: 13px;
+  margin-top: 6px;
+  max-height: 210px;
+  overflow: auto;
+}
+.filterChoice summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.filterChoice details label {
+  display: flex;
+  padding-block: 6px;
+  align-items: center;
+}
+.filterChoice input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand);
+}
+.sectionTitle:has(.catalogTools) {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.archivePicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 18px;
+}
+.archivePicker select {
+  width: auto;
+  padding: 8px;
+  font-size: 14px;
+}
+a.org {
+  color: var(--ink);
+}
+a.org:hover {
+  color: var(--accent);
 }
