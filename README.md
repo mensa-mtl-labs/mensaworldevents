@@ -81,12 +81,43 @@ The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs
 4. Browse replays and organization pages. Change the language in the header while viewing an event. The title and description follow the interface language. If a translation is missing, the portal identifies the displayed language and falls back to English, then to the original. Spoken languages appear separately.
 5. Open a shared link in a new private tab, sign in with a demo account, and check that the portal restores the destination.
 
+## Catalog architecture
+
+The portal consumes one JSON-compatible snapshot. `src/catalogProvider.ts` selects the local object assembled by `src/demoCatalog.ts`. `src/catalogService.ts` loads it asynchronously and builds the indexes once per service instance. `src/catalog.ts` connects it to filters, the directory, routing and UI. `src/catalogIndex.ts` provides lookups by event, organizer, parent and recurring series. It accepts a snapshot directly, so tests and future providers can use the same queries.
+
+`src/catalogModel.ts` defines the Zod contract and exports inferred TypeScript types. Vite validates the snapshot and editorial IDs before prerendering. The local provider needs no runtime validation bundle. The optional HTTP source loads the schema to validate untrusted JSON. Run `pnpm test` and `pnpm build` when changing the catalog.
+
+- **Identity.** Each edition has a stable event ID. The optional `edition` pairs a series ID with the local start year. For example, Silvensa 2026 ends in 2027. The model currently allows one edition per series per year. An organizer may change between editions.
+- **Relationships.** Use `parentId` for activities such as the Canadian gala and AMG tours. A child can precede or follow its parent. The validator rejects missing parents and cycles. Children keep their own dates, location precision and permalink.
+- **Dates and places.** Times are epoch milliseconds with an exclusive end. `allDay` preserves complete calendar days in the host time zone. `locationKind` distinguishes city, country and online events. A country-only trip uses its host city for time zone and country context without claiming a meeting point.
+- **Provenance.** `source.kind` distinguishes official, provisional, mixed and fictional listings. Nonfictional sources include a URL. Silvensa combines published details with illustrative times. Registration state and editorial ranking are separate from provenance.
+- **Organizations.** The directory distinguishes national groups, international organizations and SIGs. Hosting an activity in a country does not create a national group.
+- **Languages.** Event texts use language keys and require an original text. The portal uses the selected interface language and falls back to English or the original. Supplemental program labels currently use the four interface languages in French, English, Chinese and Arabic order.
+
+### Replacing the demo provider
+
+The only application module importing demo data is `src/catalogProvider.ts`. For a public backend returning the same JSON contract, replace its contents with the following example.
+
+```ts
+import { createCatalogService, httpCatalogSource } from "./catalogService.ts";
+
+export const catalogService = createCatalogService(
+  httpCatalogSource("https://example.org/catalog"),
+);
+```
+
+Replace the example URL with an absolute endpoint accessible to both the build process and the browser. The HTTP adapter accepts a custom fetch implementation. It rejects HTTP failures and invalid payloads. Concurrent callers share the same promise. A new call after rejection retries the source. There is no automatic retry or fallback to demo data.
+
+`src/catalog.ts` awaits the service once during module initialization. The build and each browser tab have independent instances. Keep the published event IDs and paths consistent across both. Changes to static paths require a rebuild. A failed initial load currently stops initialization, so add a recoverable loading screen before enabling a live source.
+
+For a members-only backend, separate the public route manifest from private event data. Create a service per authenticated session, discard it on sign-out, and enforce authorization on the server. Keep private details out of static HTML and client assets.
+
 ## Structure and limitations
 
 The [original specification](docs/superpowers/specs/2026-12-20-mensa-world-events-design.md) and [implementation plan](docs/superpowers/plans/2026-12-20-implementation.md) record the initial scope. The [commit plan](docs/commit-plan.md) groups complete files by topic.
 
-- `src/catalog.ts` uses a fixed snapshot of 135 events anchored to December 20, 2026. Ten events predate the snapshot and five have recordings. Dates stay fixed across rebuilds. Refresh the catalog deliberately when preparing a later demo.
-- The **Major gatherings** shelf and `/events/?collection=major-gatherings` share the order defined by `majorIds` in `src/catalog.ts`. Category pages continue to list all eligible events.
+- `src/demoCatalog.ts` generates a fixed snapshot of 135 events anchored to December 20, 2026. Ten events predate the snapshot and five have recordings. Dates stay fixed across rebuilds. Refresh the catalog deliberately when preparing a later demo.
+- The **Major gatherings** shelf and `/events/?collection=major-gatherings` share the order defined by `majorIds` in `src/editorial.ts`. Category pages continue to list all eligible events.
 - `src/gatherings.ts` contains five fictional gatherings and a Saturday evening gala linked to the Canadian gathering, inspired by [international Mensa gatherings](https://www.mensa.org/international-gatherings/), [Mensa Canada gatherings](https://mensa.ca/ag/), and the [Australian Mensa Conference](https://amc.mensa.org.au/). Venues, programs, registration details, and dates are simulated.
 - `src/programs.ts` records a snapshot of [EMAG Villach](https://emag2027.mensa.at/), [AMG Malaysia](https://register.myamg2027.com/faq/), [American Mensa’s Atlanta gathering](https://ag.us.mensa.org/), and [IBD Korea](https://ibd.mensa.kr/). The [Korean board minutes](https://mensa.kr/bbs/board.php?bo_table=minutes&wr_id=329) provide the proposed venue and dates. Member access to IBD remains unconfirmed. Verify availability on the organizers’ sites. External registration links lead to real ticketing services.
 - Three tentative [AMG tour windows](https://register.myamg2027.com/tours/) link back to the gathering. Proposed destinations are searchable on the parent event. Until meeting points are published, tours use the host country and time zone without a map pin or radius match. Local dates include the final day. Events with no published time appear above the hourly schedule. All seven covers are AI-generated illustrations.
