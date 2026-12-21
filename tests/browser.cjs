@@ -170,7 +170,8 @@ const server = http
       await click("nav button:nth-child(3)");
       await p.locator(".prefs select").selectOption("fr");
       await snap("cal");
-      const { anchor, day, events } = await import("../src/catalog.ts");
+      const { anchor } = await import("../src/demoCatalog.ts");
+      const { day, events } = await import("../src/catalog.ts");
       const iso = (offset) =>
         new Date(anchor + offset * day).toISOString().slice(0, 10);
       const cursor = p.locator('input[aria-label="Date"]');
@@ -279,6 +280,41 @@ const server = http
       await p.goto(url + "events/2027/10/amg-malaysia/");
       await p.waitForSelector(".related .eventCard");
       assert.equal(await p.locator(".related .eventCard").count(), 3);
+      assert.equal(await p.locator(".eventPricing dd").count(), 4);
+      assert.equal(await p.locator(".agenda li").count(), 4);
+      assert.equal(
+        await p.locator(".registerEvent").getAttribute("href"),
+        "https://register.myamg2027.com/tickets/",
+      );
+      await p.locator(".prefs select").selectOption("en");
+      await snap("amg-mobile");
+      await click(".ticketJump");
+      await p.waitForURL(/#ticket-prices$/);
+      await p.waitForFunction(
+        () =>
+          document.querySelector(".eventPricing").getBoundingClientRect().top <
+          80,
+      );
+      await click(".addCalendar summary");
+      const download = p.waitForEvent("download");
+      await click(".addCalendar a[download]");
+      assert.equal((await download).suggestedFilename(), "mwe-102.ics");
+      await click(".addCalendar summary");
+      for (const width of [320, 768, 1024, 1440]) {
+        await p.setViewportSize({ width, height: 900 });
+        await p
+          .locator(".prefs select")
+          .selectOption(width === 320 ? "ar" : "en");
+        await snap("amg-" + width);
+        assert(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+      await p.locator(".eventPricing").scrollIntoViewIfNeeded();
+      await snap("amg-program");
+      await p.setViewportSize({ width: 390, height: 844 });
       await click('.related a[href*="amg-day-tours"]');
       await p.waitForSelector(".parentEvent");
       assert.equal(await p.locator(".placeBlock a").count(), 0);

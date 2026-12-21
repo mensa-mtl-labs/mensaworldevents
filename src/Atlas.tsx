@@ -213,7 +213,7 @@ export function Atlas({
   items.forEach((e) => {
     if (
       !e.place ||
-      e.program?.parentId ||
+      e.locationKind === "country" ||
       (!showRemote && e.format === 1) ||
       !onFace(e) ||
       (area && !inView(e))

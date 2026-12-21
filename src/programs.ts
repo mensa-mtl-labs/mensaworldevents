@@ -1,38 +1,15 @@
-export const statuses = {
-  confirmed: "Confirmé|Confirmed|已确认|مؤكد",
-  planned: "Prévisionnel|Tentative|暂定|مبدئي",
-  postponed: "Reporté|Postponed|已延期|مؤجل",
-  cancelled: "Annulé|Cancelled|已取消|ملغى",
-};
-export const bookings = {
-  open: "Inscriptions ouvertes|Registration open|报名中|التسجيل مفتوح",
-  upcoming:
-    "Inscriptions à venir|Registration upcoming|即将开放报名|التسجيل قريباً",
-  closed: "Inscriptions closes|Registration closed|报名截止|التسجيل مغلق",
-  soldOut: "Complet|Sold out|已满|اكتمل العدد",
-  unknown:
-    "Inscription à confirmer|Registration unconfirmed|报名待确认|التسجيل غير مؤكد",
-};
-
-// Dates are inclusive calendar days at the host location. No session times are implied.
-export type Program = {
+import type { ProgramDetails } from "./catalogModel.ts";
+type Program = ProgramDetails & {
   id: string;
   city: string;
   national?: boolean;
   venue?: string;
   langs?: string[];
   co?: string;
-  from: string;
-  to: string;
   photo: string;
   title: string;
   description: string;
-  conditions: string;
-  destinations?: string[];
-  status: keyof typeof statuses;
-  booking: keyof typeof bookings;
   official: string;
-  tickets?: string;
   parentId?: string;
 };
 const tour = {
@@ -75,6 +52,48 @@ export const programs: Program[] = [
     from: "2027-10-07",
     to: "2027-10-10",
     photo: "putrajaya",
+    verifiedOn: "2026-12-21",
+    agendaSource: "https://register.myamg2027.com/product/early-bird/",
+    agenda: [
+      {
+        date: "2027-10-07",
+        label: "Dîner de bienvenue|Welcome dinner|欢迎晚宴|عشاء ترحيبي",
+      },
+      {
+        date: "2027-10-08",
+        label: "Déjeuner buffet|Buffet lunch|自助午餐|غداء بوفيه",
+      },
+      {
+        date: "2027-10-09",
+        label:
+          "Déjeuner buffet et dîner de gala|Buffet lunch and gala dinner|自助午餐与庆典晚宴|غداء بوفيه وعشاء احتفالي",
+      },
+      {
+        date: "2027-10-10",
+        label:
+          "Fin du rassemblement et excursions facultatives à confirmer|Gathering ends · Optional day tours pending confirmation|聚会结束，另有待确认的一日游|ختام اللقاء ورحلات اختيارية بانتظار التأكيد",
+      },
+    ],
+    pricing: {
+      currency: "MYR",
+      deadline: "2026-12-31T23:59:00+08:00",
+      rates: [
+        { label: "Membre|Member|会员|عضو", amount: 799 },
+        { label: "Invité|Guest|嘉宾|ضيف", amount: 899 },
+        {
+          label:
+            "Membre de moins de 12 ans|Member under 12|12岁以下会员|عضو دون 12 سنة",
+          amount: 499,
+        },
+        {
+          label:
+            "Invité de moins de 12 ans|Guest under 12|12岁以下嘉宾|ضيف دون 12 سنة",
+          amount: 599,
+        },
+      ],
+      terms:
+        "Tarif membre réservé aux adhérents à jour. Billets Early Bird non annulables et non remboursables. Hébergement à réserver séparément.|Member rates require an active membership. Early Bird tickets cannot be cancelled or refunded. Book accommodation separately.|会员价仅限有效会员。早鸟票不可取消或退款。住宿需另订。|سعر العضو يتطلب عضوية سارية. لا يمكن إلغاء تذاكر الحجز المبكر أو استرداد ثمنها. يُحجز السكن بشكل منفصل.",
+    },
     title:
       "AMG · Rencontre Mensa Asie-Pacifique|AMG · Asia-Pacific Mensa Gathering|AMG · 亚太门萨聚会|AMG · لقاء منسا لآسيا والمحيط الهادئ",
     description:

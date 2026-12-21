@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { usePortal } from "../Portal";
 import { useText } from "../i18n";
-import { orgs } from "../catalog";
+import { catalog } from "../catalog";
 import { Link } from "@tanstack/react-router";
 import { organizations } from "../paths";
 export const Route = createFileRoute("/organizations/$slug")({
@@ -18,7 +18,7 @@ function Organization() {
         {org(organization)}
       </h1>
       <p>
-        {orgs[organization]
+        {catalog.organization(organization)?.kind !== "national"
           ? t(
               "Communauté internationale|International community|国际社区|مجتمع دولي",
             )

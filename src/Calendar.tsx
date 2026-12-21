@@ -20,9 +20,9 @@ export function Calendar({
   const today = Date.parse(dateKey(Date.now(), zone).slice(0, 10));
   // Calendar days are represented at UTC midnight, independent of DST.
   const startDay = (e: EventItem) =>
-    dateKey(e.start, e.program ? e.zone : zone).slice(0, 10);
+    dateKey(e.start, e.allDay ? e.zone : zone).slice(0, 10);
   const endDay = (e: EventItem) =>
-    dateKey(e.end - 1, e.program ? e.zone : zone).slice(0, 10);
+    dateKey(e.end - 1, e.allDay ? e.zone : zone).slice(0, 10);
   const firstDay = items.length ? items.map(startDay).sort()[0] : undefined;
   const modes = ["year", "month", "week", "day", "agenda"];
   const mode = state.mode
@@ -100,12 +100,14 @@ export function Calendar({
         {["●", "◉", "◐"][e.format]} {mode === 4 ? period(e, zone) : ""}{" "}
         {cellDate && startDay(e) < cellDate
           ? t("Suite|Continued|续|متابعة")
-          : e.program
+          : e.allDay
             ? ""
             : date(e.start, zone, { hour: "2-digit", minute: "2-digit" })}
       </small>
       {info(e).title} ·{" "}
-      {e.program?.parentId ? country(e.place!.code) : e.place?.city || "Online"}
+      {e.locationKind === "country"
+        ? country(e.place!.code)
+        : e.place?.city || "Online"}
     </button>
   );
   return (
@@ -252,7 +254,7 @@ export function Calendar({
                       })}
                     </button>
                     {mode !== 1 &&
-                      rows.filter((e) => e.program).map((e) => card(e, value))}
+                      rows.filter((e) => e.allDay).map((e) => card(e, value))}
                     {mode === 1
                       ? rows.map((e) => card(e, value))
                       : Array.from({ length: 24 }, (_, h) => (
@@ -261,7 +263,7 @@ export function Calendar({
                             {rows
                               .filter(
                                 (e) =>
-                                  !e.program &&
+                                  !e.allDay &&
                                   (startDay(e) === key(a)
                                     ? Number(dateKey(e.start, zone).slice(-2))
                                     : 0) === h,

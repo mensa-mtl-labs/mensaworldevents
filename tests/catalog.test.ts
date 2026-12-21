@@ -1,3 +1,4 @@
+import { anchor } from "../src/demoCatalog.ts";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -8,7 +9,6 @@ import {
   matches,
   places,
   day,
-  anchor,
   cities,
   sites,
 } from "../src/catalog.ts";
@@ -105,7 +105,7 @@ test("published programs keep local dates, search destinations and link tours", 
   assert.equal(emag.place?.city, "Villach");
   assert.ok(matches(emag, { q: "Ljubljana" }, "UTC"));
   assert.equal(amg.place?.city, "Putrajaya");
-  const tours = events.filter((e) => e.program?.parentId === amg.id);
+  const tours = events.filter((e) => e.parentId === amg.id);
   assert.equal(tours.length, 3);
   for (const zone of ["Pacific/Honolulu", "Pacific/Kiritimati"]) {
     const dayTour = tours[1];

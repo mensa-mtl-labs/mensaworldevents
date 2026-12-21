@@ -33,7 +33,7 @@ export function useText() {
   ) => new Intl.DateTimeFormat(lang, { timeZone, ...opts }).format(n);
   const period = (e: EventItem, zone = e.zone) =>
     new Intl.DateTimeFormat(lang, {
-      timeZone: e.program ? e.zone : zone,
+      timeZone: e.allDay ? e.zone : zone,
       day: "numeric",
       month: "short",
     }).formatRange(e.start, e.end - 1);

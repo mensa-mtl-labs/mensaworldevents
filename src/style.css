@@ -1209,6 +1209,156 @@ main > section {
   align-items: center;
   gap: clamp(30px, 5vw, 76px);
 }
+.storyLead {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 64px);
+}
+.storyLead .cover {
+  position: relative;
+  aspect-ratio: 1.36;
+  overflow: hidden;
+}
+.eventStatus {
+  position: absolute;
+  inset-block-end: 18px;
+  inset-inline-start: 18px;
+  max-width: calc(100% - 36px);
+  background: #152238ed;
+  color: white;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.eventActions {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-block-start: 10px;
+}
+.eventActions :is(a, summary, button) {
+  min-height: 46px;
+  font-size: 14px;
+}
+.eventActions .registerEvent {
+  padding: 0 20px;
+  background: var(--brand);
+  color: var(--brand-foreground);
+  font-weight: 800;
+  border-radius: 9px;
+}
+.registerEvent:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+.addCalendar summary {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 14px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.addCalendar summary::-webkit-details-marker {
+  display: none;
+}
+.addCalendar summary:hover,
+.addCalendar[open] summary {
+  background: var(--panel);
+  border-color: var(--accent);
+}
+.addCalendar summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.addCalendar a {
+  justify-content: space-between;
+  padding-inline: 8px;
+}
+.storyHeading .sharePanel {
+  margin: 0;
+}
+.storyHeading .pageTitle {
+  font-size: clamp(36px, 3.55vw, 56px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.agenda,
+.programDetails {
+  margin-block-start: 36px;
+}
+.agenda li,
+.eventPricing dl > div {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  border-block-start: 1px solid var(--line);
+  padding-block: 14px;
+}
+.agenda time {
+  color: var(--accent);
+  min-width: 8em;
+  font-weight: 750;
+}
+.ticketJump {
+  width: fit-content;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -10px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ticketJump svg {
+  margin: 0;
+}
+.eventPricing {
+  scroll-margin-top: 24px;
+  padding: clamp(18px, 2.4vw, 34px);
+  background: var(--panel);
+  border-radius: 14px;
+  margin-bottom: 32px;
+}
+.eventPricing h2 {
+  margin-bottom: 6px;
+}
+.eventPricing p,
+.related > p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.eventPricing dl {
+  margin-block: 20px;
+  border-block-end: 1px solid var(--line);
+}
+.eventPricing dl > div {
+  justify-content: space-between;
+}
+.eventPricing dd {
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.related {
+  border-block-start: 1px solid var(--line);
+  padding-top: 32px;
+}
+.related > p {
+  margin-bottom: 20px;
+}
+.storyBody > *,
+.storyHeading > * {
+  min-width: 0;
+}
+.storyBody:has(aside:empty),
+.storyBody:has(.placeBlock:only-child:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .storyHeading {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1357,6 +1507,32 @@ main > section {
   .storyBody {
     margin-top: 28px;
     padding-top: 24px;
+  }
+  .storyLead .cover {
+    aspect-ratio: 1.65;
+  }
+  .storyHeading .pageTitle {
+    font-size: clamp(30px, 8.5vw, 39px);
+    margin-bottom: 4px;
+  }
+  .eventActions {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .eventActions .registerEvent {
+    width: 100%;
+  }
+  .eventActions .addCalendar {
+    flex: 1;
+  }
+  .eventActions summary {
+    padding: 0 8px;
+  }
+  .agenda time {
+    min-width: 6em;
+  }
+  .agenda li {
+    gap: 10px;
   }
   .storyHeading {
     gap: 14px;

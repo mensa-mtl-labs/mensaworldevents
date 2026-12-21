@@ -1,7 +1,7 @@
 import { published } from "./permalinks.ts";
 import {
   cities,
-  places,
+  organizers,
   events,
   day,
   dateKey,
@@ -54,9 +54,9 @@ export const countries: Record<string, string> = {
 };
 export const organizations: Record<string, string> = {
   ...Object.fromEntries(
-    places
-      .filter((p) => p.site)
-      .map((p) => [p.code, "mensa-" + countries[p.code]]),
+    organizers
+      .filter((o) => o.kind === "national")
+      .map((o) => [o.id, "mensa-" + countries[o.country!]]),
   ),
   US: "american-mensa",
   INT: "mensa-international",

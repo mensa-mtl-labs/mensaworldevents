@@ -1,4 +1,4 @@
-import { statuses, bookings } from "./programs";
+import { statuses, bookings } from "./programLabels";
 import {
   createContext,
   useContext,
@@ -44,7 +44,7 @@ import {
   categories,
   visible,
   matches,
-  sites,
+  catalog,
   day,
   languages,
   dateKey,
@@ -258,12 +258,12 @@ function useModel(languageMenu: ReactNode) {
     );
   const online = items.filter((e) => e.format !== 0);
   const featured = majorGatherings(items);
-  const event = events.find((e) => e.id === page.id && visible(e, now));
+  const candidate = page.id ? catalog.event(page.id) : undefined;
+  const event = candidate && visible(candidate, now) ? candidate : undefined;
   const organization = allOrg.find((o) => o === page.profile);
   const forOrg = (id: string) =>
     upcoming.filter((e) => e.org === id || e.co === id);
-  const url = (id: string) =>
-    sites[id] ?? places.find((p) => p.code === id)?.site;
+  const url = (id: string) => catalog.organization(id)?.site;
   const subpage =
     view === "event" || view === "organization" || view === "missing";
   const openPage = ({ profile }: { profile: string }) => {
@@ -642,7 +642,7 @@ function useModel(languageMenu: ReactNode) {
     const sameDay =
       dateKey(e.start, tz).slice(0, 10) === dateKey(e.end, tz).slice(0, 10);
     const schedule =
-      e.video || e.program
+      e.video || e.allDay
         ? range
         : sameDay
           ? time.formatRange(e.start, e.end)
@@ -705,7 +705,7 @@ function useModel(languageMenu: ReactNode) {
             <span>
               <MapPin />
               <bdi>
-                {!e.program?.parentId && e.place.city + ", "}
+                {e.locationKind !== "country" && e.place.city + ", "}
                 {country(e.place.code)}
               </bdi>
             </span>
