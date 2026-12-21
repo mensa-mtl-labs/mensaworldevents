@@ -67,11 +67,11 @@ The path identifies the page. Search parameters carry filters, including `q`, `c
 
 Use the local start and the last occupied day in the event time zone. A single day uses `/events/YYYY/MM/DD/slug/`, several days in one month use `/events/YYYY/MM/slug/`, and events spanning months use `/events/YYYY/slug/` with the start year. Archives include every overlapping period. For example, the January 1, 2027 archive links to `/events/2026/silvensa/`.
 
-Keep existing entries in `src/permalinks.ts` unchanged when editing a published event. For new IDs, `src/paths.ts` proposes a unique English slug. Record the chosen path in the registry before publication. Regenerate the static build when publishing a new snapshot.
+Keep existing entries in `src/navigation/permalinks.ts` unchanged when editing a published event. For new IDs, `src/navigation/paths.ts` proposes a unique English slug. Record the chosen path in the registry before publication. Regenerate the static build when publishing a new snapshot.
 
 ## Color palette
 
-The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs.github.io/mensatubes/). The beginning of `src/style.css` defines surface and text colors. Primary actions pair the brand color `#FAAA00` with black text. Links and small text use theme-specific shades for contrast.
+The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs.github.io/mensatubes/). The beginning of `src/styles/style.css` defines surface and text colors. Primary actions pair the brand color `#FAAA00` with black text. Links and small text use theme-specific shades for contrast.
 
 ## Five-minute walkthrough
 
@@ -81,11 +81,28 @@ The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs
 4. Browse replays and organization pages. Change the language in the header while viewing an event. The title and description follow the interface language. If a translation is missing, the portal identifies the displayed language and falls back to English, then to the original. Spoken languages appear separately.
 5. Open a shared link in a new private tab, sign in with a demo account, and check that the portal restores the destination.
 
+## Source layout
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/routes/` | TanStack file routes, URL patterns and root document |
+| `src/pages/` | Screen components, including the shared catalog and event details |
+| `src/app/` | Portal shell, session state and shared controls |
+| `src/components/` | Reusable calendar, map, globe and event shelves |
+| `src/catalog/` | Event model, validation, indexes, filters, date rules and editorial selection |
+| `src/services/` | Catalog loading, source selection and event calendar export |
+| `src/data/demo/` | Demo snapshot, gathering programs and regional fixtures |
+| `src/navigation/` | Permalinks, static paths, query parsing and browser navigation |
+| `src/i18n/` | Locale context, labels and formatting |
+| `src/styles/` | Global styles, theme tokens and responsive rules |
+
+Keep the router entry point in `src/router.tsx`. TanStack generates `src/routeTree.gen.ts` from the route files. Add a screen in `src/pages/` and register it in `src/routes/`. Routes can share a page, as the online, replay, country and category routes do with `CatalogPage`. Keep modules used by Node tests and prerendering independent of browser APIs.
+
 ## Catalog architecture
 
-The portal consumes one JSON-compatible snapshot. `src/catalogProvider.ts` selects the local object assembled by `src/demoCatalog.ts`. `src/catalogService.ts` loads it asynchronously and builds the indexes once per service instance. `src/catalog.ts` connects it to filters, the directory, routing and UI. `src/catalogIndex.ts` provides lookups by event, organizer, parent and recurring series. It accepts a snapshot directly, so tests and future providers can use the same queries.
+The portal consumes one JSON-compatible snapshot. `src/services/catalogProvider.ts` selects the local object assembled by `src/data/demo/demoCatalog.ts`. `src/services/catalogService.ts` loads it asynchronously and builds the indexes once per service instance. `src/catalog/catalog.ts` connects it to filters, the directory, routing and UI. `src/catalog/catalogIndex.ts` provides lookups by event, organizer, parent and recurring series. It accepts a snapshot directly, so tests and future providers can use the same queries.
 
-`src/catalogModel.ts` defines the Zod contract and exports inferred TypeScript types. Vite validates the snapshot and editorial IDs before prerendering. The local provider needs no runtime validation bundle. The optional HTTP source loads the schema to validate untrusted JSON. Run `pnpm test` and `pnpm build` when changing the catalog.
+`src/catalog/catalogModel.ts` defines the Zod contract and exports inferred TypeScript types. Vite validates the snapshot and editorial IDs before prerendering. The local provider needs no runtime validation bundle. The optional HTTP source loads the schema to validate untrusted JSON. Run `pnpm test` and `pnpm build` when changing the catalog.
 
 - **Identity.** Each edition has a stable event ID. The optional `edition` pairs a series ID with the local start year. For example, Silvensa 2026 ends in 2027. The model currently allows one edition per series per year. An organizer may change between editions.
 - **Relationships.** Use `parentId` for activities such as the Canadian gala and AMG tours. A child can precede or follow its parent. The validator rejects missing parents and cycles. Children keep their own dates, location precision and permalink.
@@ -96,7 +113,7 @@ The portal consumes one JSON-compatible snapshot. `src/catalogProvider.ts` selec
 
 ### Replacing the demo provider
 
-The only application module importing demo data is `src/catalogProvider.ts`. For a public backend returning the same JSON contract, replace its contents with the following example.
+The only application module importing demo data is `src/services/catalogProvider.ts`. For a public backend returning the same JSON contract, replace its contents with the following example.
 
 ```ts
 import { createCatalogService, httpCatalogSource } from "./catalogService.ts";
@@ -108,7 +125,7 @@ export const catalogService = createCatalogService(
 
 Replace the example URL with an absolute endpoint accessible to both the build process and the browser. The HTTP adapter accepts a custom fetch implementation. It rejects HTTP failures and invalid payloads. Concurrent callers share the same promise. A new call after rejection retries the source. There is no automatic retry or fallback to demo data.
 
-`src/catalog.ts` awaits the service once during module initialization. The build and each browser tab have independent instances. Keep the published event IDs and paths consistent across both. Changes to static paths require a rebuild. A failed initial load currently stops initialization, so add a recoverable loading screen before enabling a live source.
+`src/catalog/catalog.ts` awaits the service once during module initialization. The build and each browser tab have independent instances. Keep the published event IDs and paths consistent across both. Changes to static paths require a rebuild. A failed initial load currently stops initialization, so add a recoverable loading screen before enabling a live source.
 
 For a members-only backend, separate the public route manifest from private event data. Create a service per authenticated session, discard it on sign-out, and enforce authorization on the server. Keep private details out of static HTML and client assets.
 
@@ -116,16 +133,15 @@ For a members-only backend, separate the public route manifest from private even
 
 The [original specification](docs/superpowers/specs/2026-12-20-mensa-world-events-design.md) and [implementation plan](docs/superpowers/plans/2026-12-20-implementation.md) record the initial scope. The [commit plan](docs/commit-plan.md) groups complete files by topic.
 
-- `src/demoCatalog.ts` generates a fixed snapshot of 135 events anchored to December 20, 2026. Ten events predate the snapshot and five have recordings. Dates stay fixed across rebuilds. Refresh the catalog deliberately when preparing a later demo.
-- The **Major gatherings** shelf and `/events/?collection=major-gatherings` share the order defined by `majorIds` in `src/editorial.ts`. Category pages continue to list all eligible events.
-- `src/gatherings.ts` contains five fictional gatherings and a Saturday evening gala linked to the Canadian gathering, inspired by [international Mensa gatherings](https://www.mensa.org/international-gatherings/), [Mensa Canada gatherings](https://mensa.ca/ag/), and the [Australian Mensa Conference](https://amc.mensa.org.au/). Venues, programs, registration details, and dates are simulated.
-- `src/programs.ts` records a snapshot of [EMAG Villach](https://emag2027.mensa.at/), [AMG Malaysia](https://register.myamg2027.com/faq/), [American Mensa’s Atlanta gathering](https://ag.us.mensa.org/), and [IBD Korea](https://ibd.mensa.kr/). The [Korean board minutes](https://mensa.kr/bbs/board.php?bo_table=minutes&wr_id=329) provide the proposed venue and dates. Member access to IBD remains unconfirmed. Verify availability on the organizers’ sites. External registration links lead to real ticketing services.
+- `src/data/demo/demoCatalog.ts` generates a fixed snapshot of 135 events anchored to December 20, 2026. Ten events predate the snapshot and five have recordings. Dates stay fixed across rebuilds. Refresh the catalog deliberately when preparing a later demo.
+- The **Major gatherings** shelf and `/events/?collection=major-gatherings` share the order defined by `majorIds` in `src/catalog/editorial.ts`. Category pages continue to list all eligible events.
+- `src/data/demo/gatherings.ts` contains five fictional gatherings and a Saturday evening gala linked to the Canadian gathering, inspired by [international Mensa gatherings](https://www.mensa.org/international-gatherings/), [Mensa Canada gatherings](https://mensa.ca/ag/), and the [Australian Mensa Conference](https://amc.mensa.org.au/). Venues, programs, registration details, and dates are simulated.
+- `src/data/demo/programs.ts` records a snapshot of [EMAG Villach](https://emag2027.mensa.at/), [AMG Malaysia](https://register.myamg2027.com/faq/), [American Mensa’s Atlanta gathering](https://ag.us.mensa.org/), and [IBD Korea](https://ibd.mensa.kr/). The [Korean board minutes](https://mensa.kr/bbs/board.php?bo_table=minutes&wr_id=329) provide the proposed venue and dates. Member access to IBD remains unconfirmed. Verify availability on the organizers’ sites. External registration links lead to real ticketing services.
 - Three tentative [AMG tour windows](https://register.myamg2027.com/tours/) link back to the gathering. Proposed destinations are searchable on the parent event. Until meeting points are published, tours use the host country and time zone without a map pin or radius match. Local dates include the final day. Events with no published time appear above the hourly schedule. All seven covers are AI-generated illustrations.
 - The [Silvensa 2026 program](https://2026.silvensa.org/en/) provided the dates, venue, host, and languages for the Bergen example. Its start and end times and cover image are illustrative.
-- `src/regional.ts` adds 27 local events and three sample trips inspired by [Far and Bright](https://farandbright.org/). Map markers identify departure cities. Mongolia and Bhutan are destinations under consideration. These three itineraries and dates are fictional.
-- `src/Portal.tsx` handles views, sharing, organizations, event pages, and filters. Content in four languages ships with the site. Sample registration links point to example.org. All replays use the same [American Mensa introduction to the Mensa Foundation](https://www.youtube.com/watch?v=uW_pD2qesKg). There are no actual recordings of these fictional events.
-- `src/Atlas.tsx` uses D3 Geo, TopoJSON, and [world-atlas](https://github.com/topojson/world-atlas) data derived from Natural Earth. The local map supports a flat projection and an orthographic globe. Markers represent city centers without street data. Users can filter several cities in the same country separately. The density view approximates clusters. Event pages link to Google Maps using the location coordinates. GPS coordinates stay in memory and never appear in shared links.
-- `src/Calendar.tsx` provides year, month, week, day, and agenda views. Multi-day events appear on each relevant day. The weekly grid shows start times.
+- `src/data/demo/regional.ts` adds 27 local events and three sample trips inspired by [Far and Bright](https://farandbright.org/). Map markers identify departure cities. Mongolia and Bhutan are destinations under consideration. These three itineraries and dates are fictional.
+- `src/app/Portal.tsx` provides layout, sharing, filters and session state. `src/pages/EventPage.tsx` displays event details. Content in four languages ships with the site. Sample registration links point to example.org. All replays use the same [American Mensa introduction to the Mensa Foundation](https://www.youtube.com/watch?v=uW_pD2qesKg). There are no actual recordings of these fictional events.
+- `src/components/Atlas.tsx` uses D3 Geo, TopoJSON, and [world-atlas](https://github.com/topojson/world-atlas) data derived from Natural Earth. The local map supports a flat projection and an orthographic globe. Markers represent city centers without street data. Users can filter several cities in the same country separately. The density view approximates clusters. Event pages link to Google Maps using the location coordinates. GPS coordinates stay in memory and never appear in shared links.
+- `src/components/Calendar.tsx` provides year, month, week, day, and agenda views. Multi-day events appear on each relevant day. The weekly grid shows start times.
 
 The demo uses generated images and sample organization abbreviations. Verify rights and contact information before any official use. All content, schedules, venues, affiliations, and descriptions are illustrative. No listing constitutes an official announcement.
-
