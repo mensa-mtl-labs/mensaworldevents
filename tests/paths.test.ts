@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { events, day } from "../src/catalog.ts";
+import { events, day } from "../src/catalog/catalog.ts";
 import {
   eventPath,
   periodPath,
@@ -10,7 +10,7 @@ import {
   staticPaths,
   overlaps,
   redirectPath,
-} from "../src/paths.ts";
+} from "../src/navigation/paths.ts";
 
 test("Silvensa spans both years under one start-year permalink", () => {
   const e = events.find((e) => e.org === "NO")!;

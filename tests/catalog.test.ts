@@ -1,4 +1,4 @@
-import { anchor } from "../src/demoCatalog.ts";
+import { anchor } from "../src/data/demo/demoCatalog.ts";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import {
   day,
   cities,
   sites,
-} from "../src/catalog.ts";
+} from "../src/catalog/catalog.ts";
 test("catalog counts and event integrity", () => {
   assert.equal(events.length, 135);
   assert.equal(new Set(events.map((e) => e.id)).size, 135);

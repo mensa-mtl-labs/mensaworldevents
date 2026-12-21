@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { events } from "../src/catalog.ts";
-import { eventCalendar } from "../src/eventCalendar.ts";
+import { events } from "../src/catalog/catalog.ts";
+import { eventCalendar } from "../src/services/eventCalendar.ts";
 
 test("AMG calendar exports include all four local days, with an exclusive end", () => {
   const e = events.find((e) => e.id === "mwe-102")!;

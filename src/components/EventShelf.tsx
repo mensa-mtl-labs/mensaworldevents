@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useText } from "./i18n";
+import { useText } from "../i18n/useText";
 
 export function EventShelf({
   title,

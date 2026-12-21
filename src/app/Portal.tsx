@@ -1,4 +1,4 @@
-import { statuses, bookings } from "./programLabels";
+import { statuses, bookings } from "../i18n/programLabels";
 import {
   createContext,
   useContext,
@@ -50,11 +50,16 @@ import {
   dateKey,
   type EventItem,
   type Filters,
-} from "./catalog";
-import { Locale, useText, continents, formats } from "./i18n";
-import { Globe } from "./Atlas";
-import { usePortalLocation } from "./usePortalLocation";
-import { routes, organizations, eventPath, overlaps } from "./paths";
+} from "../catalog/catalog";
+import { Locale, useText, continents, formats } from "../i18n/useText";
+import { Globe } from "../components/Atlas";
+import { usePortalLocation } from "../navigation/usePortalLocation";
+import {
+  routes,
+  organizations,
+  eventPath,
+  overlaps,
+} from "../navigation/paths";
 
 const nav = [
   "Découvrir|Discover|探索|استكشف",

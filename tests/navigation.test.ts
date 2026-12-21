@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { events, matches, dateKey, parseFilters } from "../src/catalog.ts";
+import {
+  events,
+  matches,
+  dateKey,
+  parseFilters,
+} from "../src/catalog/catalog.ts";
 test("shared links normalize reversed dates and reject invalid dates", () => {
   assert.deepEqual(parseFilters({ from: "2027-01-02", to: "2026-12-30" }), {
     from: "2026-12-30",

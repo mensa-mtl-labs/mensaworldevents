@@ -1,4 +1,4 @@
-import type { ProgramDetails } from "./catalogModel.ts";
+import type { ProgramDetails } from "../../catalog/catalogModel.ts";
 type Program = ProgramDetails & {
   id: string;
   city: string;

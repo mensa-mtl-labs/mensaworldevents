@@ -1,6 +1,6 @@
-import { usePortal } from "./Portal";
-import { useText } from "./i18n";
-import { archiveYears, publicQuery } from "./paths";
+import { usePortal } from "../app/Portal";
+import { useText } from "../i18n/useText";
+import { archiveYears, publicQuery } from "../navigation/paths";
 function ArchivePicker() {
   const { path, visit, f } = usePortal();
   const { t, date } = useText();
@@ -65,7 +65,7 @@ function ArchivePicker() {
   );
 }
 const pageSize = 24;
-export function Catalog() {
+export function CatalogPage() {
   const p = usePortal();
   const { t } = useText();
   if (p.subpage) return p.subpageContent();

@@ -40,7 +40,7 @@ jobs:
           grep -Fq "${BASE_PATH}assets/" dist/client/index.html
           node --input-type=module <<'JS'
           import { statSync } from 'node:fs'
-          import { staticPaths } from './src/paths.ts'
+          import { staticPaths } from './src/navigation/paths.ts'
           for (const path of staticPaths()) {
             const file = 'dist/client' + path.replace(/\/$/, '') + '/index.html'
             if (!statSync(file).size) throw new Error('Empty page: ' + file)

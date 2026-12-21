@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { places, orgs, languages, type EventItem } from "./catalog";
+import { places, orgs, languages, type EventItem } from "../catalog/catalog";
 export const Locale = createContext("en");
 export const continents = [
   "Europe|Europe|欧洲|أوروبا",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { day, dateKey, type Filters, type EventItem } from "./catalog";
-import { useText } from "./i18n";
+import { day, dateKey, type Filters, type EventItem } from "../catalog/catalog";
+import { useText } from "../i18n/useText";
 export function Calendar({
   items,
   zone,

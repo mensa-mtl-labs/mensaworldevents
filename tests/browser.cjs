@@ -170,8 +170,8 @@ const server = http
       await click("nav button:nth-child(3)");
       await p.locator(".prefs select").selectOption("fr");
       await snap("cal");
-      const { anchor } = await import("../src/demoCatalog.ts");
-      const { day, events } = await import("../src/catalog.ts");
+      const { anchor } = await import("../src/data/demo/demoCatalog.ts");
+      const { day, events } = await import("../src/catalog/catalog.ts");
       const iso = (offset) =>
         new Date(anchor + offset * day).toISOString().slice(0, 10);
       const cursor = p.locator('input[aria-label="Date"]');
@@ -346,7 +346,7 @@ const server = http
       await p.waitForSelector(".placeBlock a");
       await click(".parentEvent");
       await p.waitForSelector(".related");
-      const { eventPath } = await import("../src/paths.ts");
+      const { eventPath } = await import("../src/navigation/paths.ts");
       await p.goto(url + eventPath(events[4]).slice(1) + "/");
       await p.locator(".prefs select").selectOption("ar");
       await p.waitForSelector(".fallback");

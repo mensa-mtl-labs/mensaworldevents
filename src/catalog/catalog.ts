@@ -1,10 +1,10 @@
-import { catalogService } from "./catalogProvider.ts";
+import { catalogService } from "../services/catalogProvider.ts";
 import { majorIds } from "./editorial.ts";
 import type { EventItem, Place } from "./catalogModel.ts";
 import { dateKey, day } from "./catalogDates.ts";
 export { dateKey, day };
 export type { EventItem, Place };
-export { languages } from "./programLabels.ts";
+export { languages } from "../i18n/programLabels.ts";
 export const { snapshot, catalog } = await catalogService.load();
 export const { events, cities, organizations: organizers } = snapshot;
 export const places = cities.filter((p) => p.key === p.code);

@@ -1,6 +1,6 @@
-import { catalogSchema } from "./src/catalogModel.ts";
-import { snapshot, majorGatherings } from "./src/catalog.ts";
-import { staticPaths } from "./src/paths.ts";
+import { catalogSchema } from "./src/catalog/catalogModel.ts";
+import { snapshot, majorGatherings } from "./src/catalog/catalog.ts";
+import { staticPaths } from "./src/navigation/paths.ts";
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";

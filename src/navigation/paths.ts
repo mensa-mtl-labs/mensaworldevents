@@ -8,7 +8,7 @@ import {
   parseFilters,
   type Filters,
   type EventItem,
-} from "./catalog.ts";
+} from "../catalog/catalog.ts";
 
 export const routes: Record<string, string> = {
   home: "/",

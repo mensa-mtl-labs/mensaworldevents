@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { Filters } from "./catalog";
+import type { Filters } from "../catalog/catalog";
 import {
   parseQuery,
   publicQuery,

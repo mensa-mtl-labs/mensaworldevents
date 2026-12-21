@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogSchema } from "../src/catalogModel.ts";
-import { createCatalog } from "../src/catalogIndex.ts";
-import { snapshot } from "../src/demoCatalog.ts";
-import { majorIds } from "../src/editorial.ts";
+import { catalogSchema } from "../src/catalog/catalogModel.ts";
+import { createCatalog } from "../src/catalog/catalogIndex.ts";
+import { snapshot } from "../src/data/demo/demoCatalog.ts";
+import { majorIds } from "../src/catalog/editorial.ts";
 
 test("the snapshot is portable and indexes work without the demo provider", () => {
   const data = catalogSchema.parse(JSON.parse(JSON.stringify(snapshot)));

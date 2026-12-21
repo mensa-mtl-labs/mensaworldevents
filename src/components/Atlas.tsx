@@ -20,8 +20,8 @@ import {
   Radio,
   X,
 } from "lucide-react";
-import { type Filters, type EventItem } from "./catalog";
-import { useText } from "./i18n";
+import { type Filters, type EventItem } from "../catalog/catalog";
+import { useText } from "../i18n/useText";
 // JSON imports widen the discriminants of the bundled TopoJSON geometry.
 const topology = atlas as unknown as Parameters<typeof feature>[0];
 const earth = feature(topology, topology.objects.countries);

@@ -1,4 +1,4 @@
-import Portal from "../Portal";
+import Portal from "../app/Portal";
 import {
   HeadContent,
   Scripts,
@@ -6,7 +6,7 @@ import {
   createRootRoute,
 } from "@tanstack/react-router";
 import "@fontsource-variable/manrope";
-import "../style.css";
+import "../styles/style.css";
 export const Route = createRootRoute({
   head: () => ({
     meta: [

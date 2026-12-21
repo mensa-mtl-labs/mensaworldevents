@@ -1,6 +1,10 @@
-import { languages } from "./programLabels.ts";
-import type { CatalogSnapshot, EventItem, Place } from "./catalogModel.ts";
-import { day, dateKey } from "./catalogDates.ts";
+import { languages } from "../../i18n/programLabels.ts";
+import type {
+  CatalogSnapshot,
+  EventItem,
+  Place,
+} from "../../catalog/catalogModel.ts";
+import { day, dateKey } from "../../catalog/catalogDates.ts";
 import { programs } from "./programs.ts";
 import { gatherings } from "./gatherings.ts";
 import { visits } from "./regional.ts";

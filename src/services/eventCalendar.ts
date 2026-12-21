@@ -1,4 +1,4 @@
-import { dateKey, type EventItem } from "./catalog.ts";
+import { dateKey, type EventItem } from "../catalog/catalog.ts";
 
 const compact = (iso: string) => iso.replace(/[-:]|\.\d{3}/g, "");
 const escapeText = (s: string) =>

@@ -1,5 +1,5 @@
-import type { CatalogSnapshot } from "./catalogModel.ts";
-import { createCatalog } from "./catalogIndex.ts";
+import type { CatalogSnapshot } from "../catalog/catalogModel.ts";
+import { createCatalog } from "../catalog/catalogIndex.ts";
 
 export type CatalogSource = () => CatalogSnapshot | Promise<CatalogSnapshot>;
 
@@ -30,7 +30,7 @@ export function httpCatalogSource(
     const response = await request(endpoint);
     if (!response.ok)
       throw new Error("Catalog request failed (HTTP " + response.status + ")");
-    const { catalogSchema } = await import("./catalogModel.ts");
+    const { catalogSchema } = await import("../catalog/catalogModel.ts");
     return catalogSchema.parse(await response.json());
   };
 }

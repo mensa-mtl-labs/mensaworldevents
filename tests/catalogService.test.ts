@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   createCatalogService,
   httpCatalogSource,
-} from "../src/catalogService.ts";
-import { snapshot } from "../src/demoCatalog.ts";
+} from "../src/services/catalogService.ts";
+import { snapshot } from "../src/data/demo/demoCatalog.ts";
 
 test("the local object and its indexes are shared across consumers", async () => {
   const service = createCatalogService(() => snapshot);
