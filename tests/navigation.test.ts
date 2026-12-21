@@ -38,7 +38,7 @@ test("events abroad can be found by organizer and host country", () => {
 });
 test("time zones and midnight boundaries", () => {
   const start = Date.UTC(2026, 1, 1, 23),
-    e = { ...events[0], start, end: start + 3600000 };
+    e = { ...events[2], start, end: start + 3600000 };
   assert.equal(dateKey(start, "Asia/Tokyo").slice(0, 10), "2026-02-02");
   assert.equal(matches(e, { from: "2026-02-02" }, "UTC"), false);
   assert.ok(matches(e, { from: "2026-02-02" }, "Asia/Tokyo"));
@@ -46,7 +46,7 @@ test("time zones and midnight boundaries", () => {
 test("missing locations, radius filters, and replays", () => {
   const virtual = events.find((e) => e.format === 1 && !e.place)!;
   assert.equal(matches(virtual, { center: "FR", radius: "250" }, "UTC"), false);
-  assert.ok(matches(events[0], { center: "CZ", radius: "10" }, "UTC"));
+  assert.ok(matches(events[0], { center: "AT", radius: "10" }, "UTC"));
   assert.deepEqual(
     new Set(events.filter((e) => e.video).map((e) => e.format)),
     new Set([0, 1, 2]),

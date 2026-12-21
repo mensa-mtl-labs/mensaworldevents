@@ -1,9 +1,9 @@
+import { programs, type Program } from "./programs.ts";
 import { gatherings } from "./gatherings.ts";
 import { visits } from "./regional.ts";
 export const day = 86400000;
-export const anchor = Date.parse(
-  import.meta.env?.BUILD_DATE || new Date().toISOString().slice(0, 10),
-);
+// Published demo dates stay fixed across deployments so shared URLs remain valid.
+export const anchor = Date.parse("2026-12-20");
 const basePlaces = [
   [
     "CZ",
@@ -227,6 +227,26 @@ function destination(
 export const places = [
   ...basePlaces,
   destination(
+    "AT",
+    "Villach",
+    13.846,
+    46.615,
+    "Europe/Vienna",
+    "de",
+    0,
+    "https://www.mensa.at/",
+  ),
+  destination(
+    "NO",
+    "Bergen",
+    5.322,
+    60.398,
+    "Europe/Oslo",
+    "no",
+    0,
+    "https://mensa.no/",
+  ),
+  destination(
     "KR",
     "Seoul",
     126.978,
@@ -270,8 +290,11 @@ function city(
 }
 export const cities = [
   ...places,
+  city("MY-PUT", "Putrajaya", 101.733, 2.969, "Asia/Kuala_Lumpur"),
+  city("KR-ICN", "Incheon", 126.39, 37.47, "Asia/Seoul"),
   city("DE-MUC", "Munich", 11.58, 48.14, "Europe/Berlin"),
   city("DE-HAM", "Hamburg", 9.99, 53.55, "Europe/Berlin"),
+  city("US-ATL", "Atlanta", -84.388, 33.749, "America/New_York"),
   city("US-CHI", "Chicago", -87.63, 41.88, "America/Chicago"),
   city("US-SFO", "San Francisco", -122.42, 37.77, "America/Los_Angeles"),
   city("US-BOS", "Boston", -71.06, 42.36, "America/New_York"),
@@ -445,150 +468,271 @@ function localStart(midnight: number, hour: number, zone: string) {
   return guess + (guess - Date.parse(wall + ":00Z"));
 }
 let onlineIndex = 0;
-const firstFriday = 1 + ((11 - new Date(anchor).getUTCDay()) % 7);
-let gatheringWeek = 0;
-export const events = Array.from({ length: 100 + visits.length }, (_, i) => {
-  const visit = visits[i - 100];
-  const tour = visit?.tour;
-  const archived = i >= 90 && i < 100;
-  const slot = (i * 17) % 100,
-    format = visit ? 0 : slot >= 90 ? 2 : slot >= 65 ? 1 : 0;
-  const gathering = gatherings[101 + i];
-  const p = visit
-    ? cities.find((c) => c.key === visit.city)!
-    : gathering
-      ? places.find((p) => p.code === gathering.host)!
-      : basePlaces[i === 20 ? 2 : i % basePlaces.length];
-  const remote = format === 1;
-  const webinar = remote ? onlineTopics[onlineIndex++] : undefined;
-  const category = visit
-    ? visit.category
-    : gathering
-      ? gathering.international
-        ? 0
-        : 1
-      : remote
-        ? 5
-        : 2 + ((i * 7 + 2 * Math.floor(i / basePlaces.length)) % 10);
-  const org = tour
-    ? "FB"
-    : i === 15
-      ? "FR"
-      : remote && i % 2
-        ? ["SIG", "MF", "INT", "INT"][Math.floor(i / 2) % 4]
-        : p.code;
-  const co =
-    gathering?.co ??
-    (!visit && !gathering && i % 7 === 0 && org !== "INT" ? "INT" : undefined);
-  const place = remote && org !== p.code ? undefined : p;
-  const zone = place?.zone || "UTC";
-  // Stagger the three series over a rolling year, retaining the original archive IDs.
-  const offset = gathering
-    ? firstFriday + 42 * gatheringWeek++
-    : visit
+// Keep demo IDs stable when a published program replaces a generated event.
+const publishedIds = new Set(programs.map((p) => p.id));
+const scheduled = Array.from({ length: 100 + visits.length }, (_, i) => i)
+  .filter((i) => !publishedIds.has("mwe-" + (101 + i)))
+  .map((i) => {
+    const visit = visits[i - 100];
+    const tour = visit?.tour;
+    const archived = i >= 90 && i < 100;
+    const slot = (i * 17) % 100,
+      format = visit ? 0 : slot >= 90 ? 2 : slot >= 65 ? 1 : 0;
+    const gathering = gatherings[101 + i];
+    const p = visit
+      ? cities.find((c) => c.key === visit.city)!
+      : gathering
+        ? places.find((p) => p.code === gathering.host)!
+        : basePlaces[i === 20 ? 2 : i % basePlaces.length];
+    const remote = format === 1;
+    const webinar = remote ? onlineTopics[onlineIndex++] : undefined;
+    const category = visit
+      ? visit.category
+      : gathering
+        ? gathering.parentId
+          ? 3
+          : gathering.international
+            ? 0
+            : 1
+        : remote
+          ? 5
+          : 2 + ((i * 7 + 2 * Math.floor(i / basePlaces.length)) % 10);
+    const org = tour
+      ? "FB"
+      : i === 15
+        ? "FR"
+        : remote && i % 2
+          ? ["SIG", "MF", "INT", "INT"][Math.floor(i / 2) % 4]
+          : p.code;
+    const co =
+      gathering?.co ??
+      (!visit && !gathering && i % 7 === 0 && org !== "INT"
+        ? "INT"
+        : undefined);
+    const place = remote && org !== p.code ? undefined : p;
+    const zone = place?.zone || "UTC";
+    const offset = visit
       ? 2 + 12 * (i - 100)
       : archived
         ? -(i - 85)
         : 1 + 4 * i;
-  const midnight = anchor + day * offset;
-  const start = localStart(
-    midnight,
-    gathering ? 10 : remote ? 16 + (i % 4) : 9 + (i % 10),
-    zone,
-  );
-  const duration = (tour ?? gathering)?.days;
-  const end = duration
-    ? localStart(midnight + (duration - 1) * day, 16, zone)
-    : start + (category === 8 ? 50 : 1 + (i % 3)) * 3600000;
-  const title =
-    tour?.title ?? gathering?.title ?? webinar?.[0] ?? topics[category];
-  const description =
-    tour?.description ??
-    gathering?.description ??
-    (remote
-      ? "Une présentation suivie de questions et de discussions en petits groupes à distance.|Join a live presentation followed by questions and small group discussions online.|在线讲座后设有问答和分组讨论。|عرض مباشر تليه أسئلة ونقاشات ضمن مجموعات صغيرة."
-      : activities[category]);
-  const photo =
-    visit?.photo ??
-    gathering?.photo ??
-    webinar?.[1] ??
-    activityPhotos[category] ??
-    p.photo;
-  const original =
-    gathering || visit ? "en" : i % 11 === 7 ? "zh" : i % 9 === 4 ? "fr" : "en";
-  const texts: Record<string, { title: string; description: string }> = {};
-  languages.forEach((lang, j) => {
-    if (visit || gathering || i % 5 !== 4 || lang === original)
-      texts[lang] = {
-        title:
-          title.split("|")[j] + (visit && !tour ? " · " + visit.venue : ""),
-        description: description.split("|")[j],
-      };
-  });
-  return {
-    registration:
-      i < 90 && (gathering || i % 3 === 0)
-        ? "https://example.org/?event=mwe-" + (101 + i)
-        : undefined,
-    id: "mwe-" + (101 + i),
-    format,
-    category,
-    org,
-    co,
-    place,
-    start,
-    end,
-    zone,
-    texts,
-    original,
-    langs:
-      gathering?.langs ??
-      (tour
-        ? ["en"]
+    const midnight = gathering
+      ? Date.parse(gathering.date)
+      : anchor + day * offset;
+    const start = localStart(
+      midnight,
+      gathering
+        ? (gathering.startHour ?? 10)
         : remote
-          ? ["en", i % 3 ? "fr" : "ar"]
-          : [...new Set([p.lang, "en"])]),
-    photo,
-    venue: remote
-      ? ""
-      : tour
-        ? p.city
-        : (visit?.venue ?? gathering?.venue ?? venues[category]) +
-          " · " +
-          p.city,
-    updated: Math.min(anchor, start) - day * 2,
-    video:
-      archived && i % 2 === 0
-        ? "https://www.youtube.com/watch?v=uW_pD2qesKg"
-        : undefined,
-    videoDate: end + day,
-    tag:
-      photo === "chess"
-        ? "Chess"
-        : photo === "camera"
-          ? "Photo"
-          : ["chip", "brain", "astronomy"].includes(String(photo))
-            ? "Science"
-            : "Mensa",
+          ? 16 + (i % 4)
+          : 9 + (i % 10),
+      zone,
+    );
+    const duration = (tour ?? gathering)?.days;
+    const end = duration
+      ? localStart(
+          midnight + (duration - 1) * day,
+          gathering?.endHour ?? 16,
+          zone,
+        )
+      : start + (category === 8 ? 50 : 1 + (i % 3)) * 3600000;
+    const title =
+      tour?.title ?? gathering?.title ?? webinar?.[0] ?? topics[category];
+    const description =
+      tour?.description ??
+      gathering?.description ??
+      (remote
+        ? "Une présentation suivie de questions et de discussions en petits groupes à distance.|Join a live presentation followed by questions and small group discussions online.|在线讲座后设有问答和分组讨论。|عرض مباشر تليه أسئلة ونقاشات ضمن مجموعات صغيرة."
+        : activities[category]);
+    const photo =
+      visit?.photo ??
+      gathering?.photo ??
+      webinar?.[1] ??
+      activityPhotos[category] ??
+      p.photo;
+    const original =
+      gathering || visit
+        ? "en"
+        : i % 11 === 7
+          ? "zh"
+          : i % 9 === 4
+            ? "fr"
+            : "en";
+    const texts: Record<string, { title: string; description: string }> = {};
+    languages.forEach((lang, j) => {
+      if (visit || gathering || i % 5 !== 4 || lang === original)
+        texts[lang] = {
+          title:
+            title.split("|")[j] + (visit && !tour ? " · " + visit.venue : ""),
+          description: description.split("|")[j],
+        };
+    });
+    return {
+      parentId: gathering?.parentId,
+      registration:
+        !gathering?.parentId && i < 90 && (gathering || i % 3 === 0)
+          ? "https://example.org/?event=mwe-" + (101 + i)
+          : undefined,
+      englishTitle: title.split("|")[1],
+      id: "mwe-" + (101 + i),
+      format,
+      category,
+      org,
+      co,
+      place,
+      start,
+      end,
+      zone,
+      texts,
+      original,
+      langs:
+        gathering?.langs ??
+        (tour
+          ? ["en"]
+          : remote
+            ? ["en", i % 3 ? "fr" : "ar"]
+            : [...new Set([p.lang, "en"])]),
+      photo,
+      venue: remote
+        ? ""
+        : tour
+          ? p.city
+          : (visit?.venue ?? gathering?.venue ?? venues[category]) +
+            " · " +
+            p.city,
+      updated: Math.min(anchor, start) - day * 2,
+      video:
+        archived && i % 2 === 0
+          ? "https://www.youtube.com/watch?v=uW_pD2qesKg"
+          : undefined,
+      videoDate: end + day,
+      tag:
+        photo === "chess"
+          ? "Chess"
+          : photo === "camera"
+            ? "Photo"
+            : ["chip", "brain", "astronomy"].includes(String(photo))
+              ? "Science"
+              : "Mensa",
+    };
+  });
+export type EventItem = Omit<(typeof scheduled)[number], "parentId"> & {
+  program?: Program;
+  parentId?: string;
+};
+const bergen = places.find((p) => p.code === "NO")!;
+const silvensa: EventItem = {
+  id: "mwe-231",
+  englishTitle: "Silvensa",
+  category: 0,
+  format: 0,
+  org: "NO",
+  co: undefined,
+  start: Date.parse("2026-12-28T15:00:00+01:00"),
+  end: Date.parse("2027-01-01T12:00:00+01:00"),
+  place: bergen,
+  zone: bergen.zone,
+  venue: "Bradbenken 3 · Bergen",
+  langs: ["en", "no"],
+  original: "en",
+  photo: "bergen",
+  updated: anchor,
+  registration: undefined,
+  video: undefined,
+  videoDate: 0,
+  tag: "Mensa",
+  texts: {
+    en: {
+      title: "Silvensa",
+      description:
+        "Celebrate the new year in Bergen with Mensa Norway. Explore the historic waterfront, take the funicular up Mount Fløyen and join fellow members for quizzes, workshops and a New Year’s Eve celebration. This demo uses illustrative arrival and departure times.",
+    },
+    fr: {
+      title: "Silvensa",
+      description:
+        "Passez le Nouvel An à Bergen avec Mensa Norvège. Découvrez les quais historiques, prenez le funiculaire du mont Fløyen et retrouvez les membres pour des quiz, des ateliers et le réveillon. Les heures d’arrivée et de départ sont fictives.",
+    },
+    zh: {
+      title: "Silvensa",
+      description:
+        "与挪威门萨在卑尔根迎接新年。漫步历史码头，乘缆车登上弗洛伊恩山，参加问答、工作坊和跨年晚会。抵达和离开时间仅供演示。",
+    },
+    ar: {
+      title: "Silvensa",
+      description:
+        "استقبل العام الجديد في برغن مع منسا النرويج. استكشف الميناء التاريخي واصعد جبل فلوين بالقطار الجبلي وشارك في المسابقات وورش العمل واحتفال رأس السنة. أوقات الوصول والمغادرة افتراضية.",
+    },
+  },
+};
+const published = programs.map((program): EventItem => {
+  const place = cities.find((p) => p.key === program.city)!;
+  const zone = place.zone;
+  const texts = Object.fromEntries(
+    languages.map((lang, j) => [
+      lang,
+      {
+        title: program.title.split("|")[j],
+        description: program.description.split("|")[j],
+      },
+    ]),
+  );
+  return {
+    program,
+    id: program.id,
+    englishTitle: texts.en.title,
+    texts,
+    original: "en",
+    langs: program.langs ?? [],
+    parentId: program.parentId,
+    category: program.parentId ? 8 : program.national ? 1 : 0,
+    format: 0,
+    org: place.code,
+    co: program.co,
+    place,
+    zone,
+    venue: program.venue
+      ? program.venue +
+        (program.venue.includes(place.city) ? "" : " · " + place.city)
+      : program.parentId
+        ? ""
+        : place.city,
+    start: localStart(Date.parse(program.from), 0, zone),
+    end: localStart(Date.parse(program.to) + day, 0, zone),
+    photo: program.photo,
+    updated: anchor,
+    registration: undefined,
+    video: undefined,
+    videoDate: 0,
+    tag: "Mensa",
   };
 });
-export type EventItem = (typeof events)[number];
+export const events: EventItem[] = [...scheduled, silvensa, ...published].sort(
+  (a, b) => a.id.localeCompare(b.id),
+);
+const majorIds = [
+  "mwe-102",
+  "mwe-232",
+  "mwe-231",
+  "mwe-101",
+  "mwe-108",
+  "mwe-103",
+];
+export function majorGatherings(items: EventItem[]) {
+  return majorIds.flatMap((id) => items.filter((e) => e.id === id));
+}
 export type Filters = Record<string, string | undefined>;
 export function parseFilters(raw: Record<string, unknown>): Filters {
   const allowed: Record<string, RegExp> = {
-    view: /^(home|map|calendar|online|results|directory)$/,
     q: /^.{1,150}$/u,
-    id: /^mwe-\d{3}$/,
-    profile: /^[A-Z]{2,3}$/,
     from: /^\d{4}-\d\d-\d\d$/,
     to: /^\d{4}-\d\d-\d\d$/,
-    country: /^[A-Z]{2}$/,
+    country: /^[A-Z]{2}(,[A-Z]{2})*$/,
     center: /^[A-Z]{2}(-[A-Z]{3})?$/,
     org: /^[A-Z]{2,3}$/,
     tag: /^(Chess|Photo|Mensa|Science)$/,
-    cat: /^([0-9]|1[01]|0,1)$/,
-    format: /^([012]|0,2)$/,
-    spoken: /^[a-z]{2}$/,
+    cat: /^(?:[0-9]|1[01])(?:,(?:[0-9]|1[01]))*$/,
+    format: /^[012](,[012])*$/,
+    spoken: /^[a-z]{2}(,[a-z]{2})*$/,
     radius: /^(10|25|50|100|250)$/,
     hour: /^[0-3]$/,
     continent: /^[0-5]$/,
@@ -666,6 +810,7 @@ export function matches(
   location?: { x: number; y: number },
 ) {
   const { place: p } = e;
+  if (e.program) zone = e.zone;
   const includes = (key: string, value: unknown) =>
     !f[key] || f[key]?.split(",").includes(String(value));
   if (!includes("org", e.org) && !(e.co && includes("org", e.co))) return false;
@@ -675,11 +820,14 @@ export function matches(
     !includes("continent", p?.continent) ||
     !includes("country", p?.code) ||
     !includes("tag", e.tag) ||
-    !e.langs.some((l) => includes("spoken", l))
+    (f.spoken && !e.langs.some((l) => includes("spoken", l)))
   )
     return false;
   const center = location || cities.find((p) => p.key === f.center);
-  if (center && (!p || distance(center, p) > Number(f.radius || 50)))
+  if (
+    center &&
+    (e.program?.parentId || !p || distance(center, p) > Number(f.radius || 50))
+  )
     return false;
   if (
     (f.from && dateKey(e.end - 1, zone).slice(0, 10) < f.from) ||
@@ -688,7 +836,9 @@ export function matches(
     return false;
   if (
     f.hour &&
-    Math.floor(Number(dateKey(e.start, zone).slice(-2)) / 6) !== Number(f.hour)
+    (e.program ||
+      Math.floor(Number(dateKey(e.start, zone).slice(-2)) / 6) !==
+        Number(f.hour))
   )
     return false;
   if (
@@ -705,6 +855,7 @@ export function matches(
         e.org === "FB" ? "Far and Bright" : "",
         e.tag,
         e.venue,
+        ...(e.program?.destinations ?? []),
         p?.city,
         p?.region,
         ...Object.values(e.texts).flatMap((t) => [t.title, t.description]),
