@@ -67,12 +67,16 @@ function ArchivePicker() {
 const pageSize = 24;
 export function CatalogPage() {
   const p = usePortal();
-  const { t } = useText();
   if (p.subpage) return p.subpageContent();
+  return p.layout(<CatalogResults />);
+}
+export function CatalogResults() {
+  const p = usePortal();
+  const { t } = useText();
   const pages = Math.ceil(p.results.length / pageSize);
   const current = Math.min(pages, Number(p.f.page || 1));
   const start = (current - 1) * pageSize;
-  return p.layout(
+  return (
     <>
       {(p.path === "/events" || p.page.period) && <ArchivePicker />}
       {p.listing(
@@ -99,6 +103,6 @@ export function CatalogPage() {
           )}
         </>,
       )}
-    </>,
+    </>
   );
 }

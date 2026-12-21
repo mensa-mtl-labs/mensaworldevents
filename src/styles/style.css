@@ -205,7 +205,14 @@ h2 {
 }
 .hero {
   background: radial-gradient(ellipse at 74% 69%, var(--wash), transparent 53%);
+  z-index: 2;
+}
+.heroGlobe {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
 }
 .hero .wrap {
   position: relative;
@@ -249,6 +256,78 @@ h2 {
   flex: 1;
   min-width: 0;
   gap: 14px;
+}
+.searchbar,
+main > .query {
+  position: relative;
+}
+.suggestions {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(100% + 8px);
+  z-index: 5;
+  width: min(600px, 100%);
+  max-height: min(480px, 52dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px #0003;
+  padding: 6px;
+}
+.suggestions [role="group"] + [role="group"] {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+}
+.suggestionHeading {
+  padding: 10px 12px 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.suggestions [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.suggestions [role="option"]:hover,
+.suggestions [aria-selected="true"] {
+  background: var(--wash);
+}
+.suggestions [role="option"] bdi {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.suggestions [role="option"] span,
+.suggestions svg {
+  color: var(--muted);
+  font-size: 12px;
+}
+.suggestions [role="option"] span {
+  max-width: 35%;
+  text-align: end;
+}
+[dir="rtl"] .suggestions svg:last-child {
+  transform: scaleX(-1);
+}
+@media (max-width: 620px) {
+  .suggestions [role="option"] {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .suggestions [role="option"] svg:last-child {
+    display: none;
+  }
 }
 .query input {
   border: none;

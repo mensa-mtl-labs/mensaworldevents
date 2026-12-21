@@ -65,6 +65,52 @@ const server = http
       assert.equal(await p.locator("html").getAttribute("lang"), "en");
       await click("form .primary");
       await snap("home");
+      const box = p.locator(".query input");
+      await box.pressSequentially("Malaysia", { delay: 55 });
+      await p.waitForSelector(".suggestions [role=option]");
+      assert.equal(await box.inputValue(), "Malaysia");
+      assert.equal(await p.locator(".suggestions [role=group]").count(), 3);
+      assert.match(
+        await p.locator(".suggestions [role=option]").first().innerText(),
+        /AMG/,
+      );
+      await snap("suggestions");
+      await box.press("Escape");
+      assert.equal(await box.getAttribute("aria-expanded"), "false");
+      await box.fill("Malysia AMG");
+      await p.waitForURL((u) => u.searchParams.get("q") === "Malysia AMG");
+      await box.press("ArrowDown");
+      await box.press("Enter");
+      await p.waitForURL(/amg-malaysia\/$/);
+      await click(".backLink");
+      await p.waitForURL((u) => u.searchParams.get("q") === "Malysia AMG");
+      await box.fill("Mensa Germany");
+      await click('.suggestions [aria-label="Organizations"] [role=option]');
+      await p.waitForURL(/mensa-germany\/$/);
+      await p.goto(url + "events/?from=2027-10-01");
+      await box.fill("Malaysia");
+      await click('.suggestions [aria-label="Locations"] [role=option]');
+      await p.waitForURL(
+        (u) =>
+          u.searchParams.get("country") === "MY" && !u.searchParams.has("q"),
+      );
+      assert.equal(new URL(p.url()).searchParams.get("from"), "2027-10-01");
+      await box.fill("Putrajaya");
+      await click('.suggestions [aria-label="Locations"] [role=option]');
+      await p.waitForURL((u) => u.searchParams.get("city") === "putrajaya-my");
+      assert.equal(new URL(p.url()).searchParams.get("radius"), "50");
+      assert.equal(await p.locator("main .eventCard").count(), 2);
+      assert.equal(
+        await p.locator('a.eventCard[href*="amg-malaysia"]').count(),
+        1,
+      );
+      await p.goto(url + "online/");
+      await box.fill("AMG Malaysia");
+      await p.waitForSelector(".empty");
+      assert.equal(await p.locator(".suggestions [role=option]").count(), 0);
+      await p.goto(url);
+      await p.waitForSelector(".shelf");
+
       assert.equal(await p.locator(".prefs select").inputValue(), "en");
       const shelves = p.locator(".shelf");
       const first = shelves.first();
@@ -247,6 +293,16 @@ const server = http
       await snap("phone");
       await p.locator(".prefs select").selectOption("ar");
       await snap("rtl");
+      await box.fill("ماليزيا");
+      await p.waitForSelector(".suggestions");
+      await snap("search-rtl");
+      assert.ok(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await box.fill("");
+      await p.waitForSelector(".shelf");
       await arrows.last().click();
       await p.waitForFunction(
         () => document.querySelector(".shelfTrack").scrollLeft < -300,

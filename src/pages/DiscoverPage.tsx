@@ -4,7 +4,7 @@ import { useState } from "react";
 import { places, categories, type EventItem } from "../catalog/catalog";
 import { countries, categorySlugs } from "../navigation/paths";
 import { ArrowRight } from "lucide-react";
-import { CatalogPage } from "./CatalogPage";
+import { CatalogResults } from "./CatalogPage";
 import { EventShelf } from "../components/EventShelf";
 
 export function DiscoverPage() {
@@ -24,7 +24,7 @@ export function DiscoverPage() {
   } = usePortal();
   const { org, t, country } = useText();
   const [countryTab, toggleTab] = useState(true);
-  if (active) return <CatalogPage />;
+  if (active) return layout(<CatalogResults />);
   const section = (title: string, data: EventItem[], click: () => void) =>
     data.length > 0 && (
       <EventShelf title={t(title)} seeAll={click}>

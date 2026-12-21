@@ -3,18 +3,15 @@ import { useText, continents } from "../i18n/useText";
 import { places } from "../catalog/catalog";
 
 export function DirectoryPage() {
-  const { layout, f, profile, allOrg, forOrg } = usePortal();
-  const { org, t } = useText();
+  const { layout, profile, matchingOrgs, forOrg } = usePortal();
+  const { t } = useText();
   return layout(
     <>
       {[...continents, "International|International|国际|دولي"].map((c, i) => {
-        const ids = allOrg.filter(
+        const ids = matchingOrgs.filter(
           (id) =>
             (places.find((p) => p.code === id)?.continent ?? 6) === i &&
-            forOrg(id).length &&
-            org(id)
-              .toLowerCase()
-              .includes(f.q?.toLowerCase() || ""),
+            forOrg(id).length,
         );
         return ids.length ? (
           <section key={i}>

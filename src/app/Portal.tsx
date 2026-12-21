@@ -1,3 +1,4 @@
+import { SearchBox } from "../components/SearchBox";
 import { statuses, bookings } from "../i18n/programLabels";
 import {
   createContext,
@@ -44,6 +45,7 @@ import {
   categories,
   visible,
   matches,
+  search,
   catalog,
   day,
   languages,
@@ -247,20 +249,18 @@ function useModel(languageMenu: ReactNode) {
     page.period && !f.archive
       ? events.filter((e) => visible(e, now)).sort((a, b) => a.start - b.start)
       : base;
-  const items = (f.collection ? majorGatherings(source) : source)
+  const criteria = { ...f, q: undefined };
+  const candidates = (f.collection ? majorGatherings(source) : source)
     .filter((e) => !page.period || overlaps(e, page.period))
     .filter(
-      (e) =>
-        matches(e, f, zone, gps) ||
-        !!(
-          f.q &&
-          e.place &&
-          country(e.place.code)
-            .toLocaleLowerCase()
-            .includes(f.q.toLocaleLowerCase()) &&
-          matches(e, { ...f, q: undefined }, zone, gps)
-        ),
-    );
+      (e) => view !== "online" || f.archive === "replay" || e.format !== 0,
+    )
+    .filter((e) => matches(e, criteria, zone, gps));
+  const found = search.find(
+    f.q ?? "",
+    view === "directory" ? upcoming : candidates,
+  );
+  const items = found.events;
   const online = items.filter((e) => e.format !== 0);
   const featured = majorGatherings(items);
   const candidate = page.id ? catalog.event(page.id) : undefined;
@@ -549,16 +549,23 @@ function useModel(languageMenu: ReactNode) {
     </div>
   );
   const query = (
-    <label className="query">
-      <Search />
-      <input
-        placeholder={t(
-          "Ville, événement, mot-clé…|City, event, keyword…|城市、活动、关键词|مدينة، فعالية، كلمة…",
-        )}
-        value={f.q || ""}
-        onChange={(e) => change({ q: e.target.value || undefined }, true)}
-      />
-    </label>
+    <SearchBox
+      value={f.q ?? ""}
+      results={found}
+      directory={view === "directory"}
+      onChange={(q) => change({ q: q || undefined }, true)}
+      onEvent={open}
+      onOrganization={(profile) => openPage({ profile })}
+      onLocation={(country, center) => {
+        loc(undefined);
+        go(view === "home" ? "results" : view, {
+          q: undefined,
+          country,
+          center,
+          radius: center ? (f.radius ?? "50") : undefined,
+        });
+      }}
+    />
   );
   const dates = (
     <>
@@ -753,12 +760,11 @@ function useModel(languageMenu: ReactNode) {
     </div>
   );
   const directory = () => go("directory");
-  const filtered = view === "online" && f.archive !== "replay" ? online : items;
   const results = f.sort
-    ? [...filtered].sort(
+    ? [...items].sort(
         (a, b) => (a.start - b.start) * (f.sort === "latest" ? -1 : 1),
       )
-    : filtered;
+    : items;
   const filters = (
     <div id={panel} tabIndex={-1} className="filterPanel">
       <div className="sectionTitle">
@@ -1016,7 +1022,9 @@ function useModel(languageMenu: ReactNode) {
       {view === "home" && (
         <div className="hero">
           <div className="wrap">
-            <Globe />
+            <div className="heroGlobe">
+              <Globe />
+            </div>
             <div className="overline">
               <i />
               {t(
@@ -1090,7 +1098,11 @@ function useModel(languageMenu: ReactNode) {
               onChange={(e) => change({ sort: e.target.value || undefined })}
             >
               <option value="">
-                {t("Tri par défaut|Default order|默认排序|الترتيب الافتراضي")}
+                {t(
+                  f.q
+                    ? "Pertinence|Relevance|相关度|الصلة"
+                    : "Tri par défaut|Default order|默认排序|الترتيب الافتراضي",
+                )}
               </option>
               <option value="date">
                 {t("Du plus ancien|Earliest first|最早优先|الأقدم أولاً")}
@@ -1131,6 +1143,7 @@ function useModel(languageMenu: ReactNode) {
     url,
     link,
     allOrg,
+    matchingOrgs: found.organizations,
     profile,
     poster,
     now,
