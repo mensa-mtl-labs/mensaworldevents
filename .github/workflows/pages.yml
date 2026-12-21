@@ -38,6 +38,14 @@ jobs:
           pnpm build
           test -s dist/client/index.html
           grep -Fq "${BASE_PATH}assets/" dist/client/index.html
+          node --input-type=module <<'JS'
+          import { statSync } from 'node:fs'
+          import { staticPaths } from './src/paths.ts'
+          for (const path of staticPaths()) {
+            const file = 'dist/client' + path.replace(/\/$/, '') + '/index.html'
+            if (!statSync(file).size) throw new Error('Empty page: ' + file)
+          }
+          JS
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/client
