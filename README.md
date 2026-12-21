@@ -4,6 +4,8 @@ Mensa World Events is a static demo of a worldwide event directory for Mensa mem
 
 **Sign-in is simulated. All files and demo data are public.** Use `demo`, `membre`, or `guest` with the sample password `world`. Never enter real credentials. The demo has no backend, remote accounts, on-site registration, or tracking cookies.
 
+The portal only lists events. Registration, attendance and recordings are managed on external sites. Demo registration URLs can be placeholders.
+
 ## Project language
 
 Write documentation, code comments, test names, developer messages, and commit messages in English. Keep localized interface strings, organizer-supplied event descriptions, proper names, and test fixtures in their respective languages.
@@ -55,13 +57,13 @@ TanStack Start generates a static directory for each known path under the config
 | Discover and sign-in | `/`, `/login/` |
 | Catalog | `/events/?country=DE,US&language=en&layout=list` |
 | Archives | `/events/2027/`, `/events/2027/01/`, `/events/2027/01/01/` |
-| Map | `/map/?city=munich-de&radius=100&zoom=3&lat=48&lng=11` |
+| In Person | `/in-person/?city=munich-de&radius=100&zoom=3&lat=48&lng=11` |
 | Calendar | `/calendar/?mode=week&date=2027-01-01&from=2026-12-28&to=2027-01-01` |
 | Online | `/online/`, `/online/replays/` |
 | Directory and profile | `/organizations/`, `/organizations/far-and-bright/` |
 | Country and category | `/countries/germany/`, `/categories/games/` |
 
-The path identifies the page. Search parameters carry filters, including `q`, `continent`, `organization`, `category`, `format`, `language`, `tag`, `timezone`, `hour`, `duration`, and `archive`. Country, language, category, and format accept comma-separated choices. Use `sort=latest` or `sort=date` and `page=2` for paginated results. The calendar date identifies the visible period independently of the filter range. Map coordinates describe the viewport. Personal GPS coordinates stay in memory.
+The path identifies the page. Search parameters carry filters, including `q`, `continent`, `organization`, `category`, `format`, `language`, `tag`, `timezone`, `hour`, `days`, `price`, `duration`, and `archive`. Country, language, category, weekday, and format accept comma-separated choices. Use `sort=latest` or `sort=date` and `page=2&perPage=12` for paginated results. Event lists and the organization directory offer 12, 24 (default), 48 or 96 results per page. Changing the page size returns to the first page. Map markers still cover all matching events. The calendar date identifies the visible period independently of the filter range. Map coordinates describe the viewport. Personal GPS coordinates stay in memory.
 
 ### Event permalinks
 
@@ -73,11 +75,19 @@ Keep existing entries in `src/navigation/permalinks.ts` unchanged when editing a
 
 The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs.github.io/mensatubes/). The beginning of `src/styles/style.css` defines surface and text colors. Primary actions pair the brand color `#FAAA00` with black text. Links and small text use theme-specific shades for contrast.
 
+**In Person** includes physical and hybrid events. The default list covers all countries. Selecting a marker limits the cards to its events. **Use my location** requests browser permission and looks up the country locally using a simplified Natural Earth boundary dataset loaded on demand. Only the country code enters the URL. The country dropdown supports multiple selections. The map frames the main land areas and all catalog cities, crossing the date line when that gives a closer view. Widely separated selections can switch to a flat map. Zoom with the wheel or the zoom buttons. **Fit selection** restores the automatic view after a manual pan or zoom. Border areas and small islands may need manual selection.
+
+**Events**, **Calendar**, **In Person** and **Online** share availability filters. For example, `/online/?language=en,fr&days=sat,sun&price=free` finds free weekend events in either language. An event must overlap a selected weekday inside the requested date range in the chosen time zone. All-day events retain their venue dates. Unsupported filters are suspended in browser history until the visitor returns to a compatible view. Shared URLs include active criteria only. Empty searches suggest individual changes with matching event counts.
+
+Price values are `free`, `paid` and `unknown`. Fictional activities have illustrative price categories. Published programs without pricing information show an unknown price. Event details prioritize linked activities and otherwise recommend up to three upcoming events, excluding other editions of the same series. Organization profiles can feature an upcoming event hosted or co-hosted by that organization, a localized introduction and an external MensaTubes channel.
+
+**Online** includes remote and hybrid sessions. Choose one or more topics to see events matching any of them. Select a topic again to remove it or choose **All** to clear just the topics. Select multiple languages and weekdays, a date range, a start time or a price. The time zone defaults to the browser’s local zone. Search by country or city to override it in the URL. **Reset** next to the result count restores local time and clears the filters. **Replays** includes recordings of in-person events and suspends scheduling filters. Both routes ignore location and distance. Use **Share** on a results page or an individual event page. The MensaTubes link opens the separate video catalog.
+
 ## Five-minute walkthrough
 
 1. Sign in, open the European gathering in Villach, and check its schedule, venue, and spoken languages.
 2. Share the event using the inline panel. Search for Prague, switch to the map and calendar, and select two dates to filter by a range. Open an event and use **Back** to return to the previous view.
-3. Select a map marker to show only its events below the map. Select it again, choose **Close**, or press Escape within the selection to hide the cards. The floating button opens **Online**, including events without coordinates.
+3. Select a map marker to show only its events below the map. Select it again, choose **Close**, or press Escape within the selection to restore the full filtered list. The floating button opens **Online**, including events without coordinates.
 4. Browse replays and organization pages. Change the language in the header while viewing an event. The title and description follow the interface language. If a translation is missing, the portal identifies the displayed language and falls back to English, then to the original. Spoken languages appear separately.
 5. Open a shared link in a new private tab, sign in with a demo account, and check that the portal restores the destination.
 
@@ -96,7 +106,23 @@ The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs
 | `src/i18n/` | Locale context, labels and formatting |
 | `src/styles/` | Global styles, theme tokens and responsive rules |
 
-Keep the router entry point in `src/router.tsx`. TanStack generates `src/routeTree.gen.ts` from the route files. Add a screen in `src/pages/` and register it in `src/routes/`. Routes can share a page, as the online, replay, country and category routes do with `CatalogPage`. Keep modules used by Node tests and prerendering independent of browser APIs.
+Keep the router entry point in `src/router.tsx`. TanStack generates `src/routeTree.gen.ts` from the route files. Add a screen in `src/pages/` and register it in `src/routes/`. Online and replay routes share `OnlinePage`. Country and category routes share `CatalogPage`. Keep modules used by Node tests and prerendering independent of browser APIs.
+
+## Localization
+
+To add an interface language, copy `src/i18n/locales/en.json` into the same directory using a BCP 47 filename such as `es.json`. Set `name` (the menu label), `tag` (the HTML language tag) and `direction` (`ltr` or `rtl`). Translate the values in `ui` and keep the keys. Vite and the Node test suite discover the files automatically. Run the tests and rebuild the static site. Missing interface strings fall back to English.
+
+Organizer text is independent of the interface. The demo provider assembles translated content from `src/data/demo/texts/` and keeps original-only announcements in `src/data/demo/announcements.json`. The catalog accepts language maps for descriptions, registration instructions, program entries and prices. Only add translations supplied by the organizer. An event falls back to English and then its original language.
+
+An organization can supply an optional `registrationGuide` with localized `instructions` and an HTTPS `url`. Scope the instructions to the relevant booking system or event. The examples follow [Mensa Germany's guest membership policy](https://www.mensa.de/about/membership/) and the [AMG Malaysia 2027 FAQ](https://register.myamg2027.com/faq/). Account creation and bookings remain external.
+
+## Time zones
+
+The shared picker searches localized countries, exemplar cities, IANA aliases and cities in the demo catalog. It ignores case and accents. The menu groups locations by their current UTC offset, from west to east. Select a row once to apply a fixed offset. The cities illustrate the offset when the menu opens. A manual selection uses the same offset year-round and stores the signed value in the URL (for example, `timezone=%2B05%3A45`). Choose **My time zone** to restore the browser's seasonal rules and remove the override. Existing links with an IANA identifier retain that zone's seasonal rules.
+
+The offline index in `src/data/timeZones/zones.json` uses IANA tzdb 2026b (`zone.tab` for country associations and `backward` for aliases) and Unicode CLDR 48.0.0 (BCP 47 aliases, localized exemplar cities, metazones and territory data). The picker shows up to three examples per offset, prioritizing CLDR world representatives by the number of territories in their metazone. Territory population breaks ties. Country names come from `Intl.DisplayNames`. A missing translation falls back to English or the IANA city name. The picker offers locations supported by the browser.
+
+Run `node scripts/update-time-zones.mjs` to regenerate the index and `public/unicode-LICENSE.txt` from the pinned upstream releases. This maintenance step requires network access. The build and picker use the checked-in files.
 
 ## Search
 
@@ -118,6 +144,8 @@ The portal consumes one JSON-compatible snapshot. `src/services/catalogProvider.
 
 - **Identity.** Each edition has a stable event ID. The optional `edition` pairs a series ID with the local start year. For example, Silvensa 2026 ends in 2027. The model currently allows one edition per series per year. An organizer may change between editions.
 - **Relationships.** Use `parentId` for activities such as the Canadian gala and AMG tours. A child can precede or follow its parent. The validator rejects missing parents and cycles. Children keep their own dates, location precision and permalink.
+- **Cover photos.** Each `photo` field names a standalone JPEG or PNG file in `public/activities/`, including its extension. Cards and event pages center the same image and use CSS `cover`. The original sheets are stored in `assets/source/` and excluded from the static site.
+- **Spoken languages.** Fictional events hosted by a national group default to its demo language. Explicit programs take precedence, including bilingual gatherings. Spoken languages are independent of the interface and the translations supplied by organizers. Some announcements are available only in the original language.
 - **Dates and places.** Times are epoch milliseconds with an exclusive end. `allDay` preserves complete calendar days in the host time zone. `locationKind` distinguishes city, country and online events. A country-only trip uses its host city for time zone and country context without claiming a meeting point.
 - **Provenance.** `source.kind` distinguishes official, provisional, mixed and fictional listings. Nonfictional sources include a URL. Silvensa combines published details with illustrative times. Registration state and editorial ranking are separate from provenance.
 - **Organizations.** The directory distinguishes national groups, international organizations and SIGs. Hosting an activity in a country does not create a national group.
@@ -153,7 +181,7 @@ The [original specification](docs/superpowers/specs/2026-12-20-mensa-world-event
 - The [Silvensa 2026 program](https://2026.silvensa.org/en/) provided the dates, venue, host, and languages for the Bergen example. Its start and end times and cover image are illustrative.
 - `src/data/demo/regional.ts` adds 27 local events and three sample trips inspired by [Far and Bright](https://farandbright.org/). Map markers identify departure cities. Mongolia and Bhutan are destinations under consideration. These three itineraries and dates are fictional.
 - `src/app/Portal.tsx` provides layout, sharing, filters and session state. `src/pages/EventPage.tsx` displays event details. Content in four languages ships with the site. Sample registration links point to example.org. All replays use the same [American Mensa introduction to the Mensa Foundation](https://www.youtube.com/watch?v=uW_pD2qesKg). There are no actual recordings of these fictional events.
-- `src/components/Atlas.tsx` uses D3 Geo, TopoJSON, and [world-atlas](https://github.com/topojson/world-atlas) data derived from Natural Earth. The local map supports a flat projection and an orthographic globe. Markers represent city centers without street data. Users can filter several cities in the same country separately. The density view approximates clusters. Event pages link to Google Maps using the location coordinates. GPS coordinates stay in memory and never appear in shared links.
+- `src/components/Atlas.tsx` uses D3 Geo, TopoJSON, and [world-atlas](https://github.com/topojson/world-atlas) data derived from Natural Earth. The local map supports a flat projection and an orthographic globe. Markers represent city centers without street data. Users can filter several cities in the same country separately. The country selector groups countries by continent and sorts each group in the interface language. Nearby map markers show the number of matching events. Event pages link to Google Maps using the location coordinates. GPS coordinates stay in memory and never appear in shared links.
 - `src/components/Calendar.tsx` provides year, month, week, day, and agenda views. Multi-day events appear on each relevant day. The weekly grid shows start times.
 
 The demo uses generated images and sample organization abbreviations. Verify rights and contact information before any official use. All content, schedules, venues, affiliations, and descriptions are illustrative. No listing constitutes an official announcement.
