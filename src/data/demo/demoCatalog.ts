@@ -1,4 +1,5 @@
-import { languages } from "../../i18n/programLabels.ts";
+import { copy, demoLanguages, type Localized } from "./texts.ts";
+import announcements from "./announcements.json" with { type: "json" };
 import type {
   CatalogSnapshot,
   EventItem,
@@ -20,7 +21,7 @@ const basePlaces = [
     "Europe/Prague",
     "cs",
     0,
-    10,
+    "prague.jpg",
     "Praha",
     "mensa.cz",
   ],
@@ -32,7 +33,7 @@ const basePlaces = [
     "Asia/Tokyo",
     "ja",
     1,
-    1,
+    "kyoto.jpg",
     "Kansai",
     "mensa.jp",
   ],
@@ -44,7 +45,7 @@ const basePlaces = [
     "Africa/Johannesburg",
     "en",
     2,
-    2,
+    "cape-town.png",
     "Western Cape",
     "mensa.org.za",
   ],
@@ -56,7 +57,7 @@ const basePlaces = [
     "Europe/Paris",
     "fr",
     0,
-    0,
+    "paris.png",
     "Île-de-France",
     "mensa-france.net",
   ],
@@ -68,7 +69,7 @@ const basePlaces = [
     "Australia/Sydney",
     "en",
     3,
-    3,
+    "sydney.png",
     "New South Wales",
     "mensa.org.au",
   ],
@@ -80,7 +81,7 @@ const basePlaces = [
     "America/Sao_Paulo",
     "pt",
     4,
-    4,
+    "rio.jpg",
     "Rio de Janeiro",
     "mensa.org.br",
   ],
@@ -92,7 +93,7 @@ const basePlaces = [
     "America/Mexico_City",
     "es",
     5,
-    5,
+    "mexico-city.png",
     "CDMX",
     "mensa.org.mx",
   ],
@@ -104,7 +105,7 @@ const basePlaces = [
     "America/New_York",
     "en",
     5,
-    6,
+    "new-york.png",
     "New York",
     "us.mensa.org",
   ],
@@ -116,7 +117,7 @@ const basePlaces = [
     "Europe/Stockholm",
     "sv",
     0,
-    11,
+    "stockholm.png",
     "Stockholm",
     "mensa.se",
   ],
@@ -128,7 +129,7 @@ const basePlaces = [
     "Europe/Berlin",
     "de",
     0,
-    12,
+    "cafe.png",
     "Berlin",
     "mensa.de",
   ],
@@ -140,7 +141,7 @@ const basePlaces = [
     "Asia/Kolkata",
     "hi",
     1,
-    7,
+    "board-games.png",
     "Maharashtra",
     "mensaindia.org",
   ],
@@ -152,7 +153,7 @@ const basePlaces = [
     "Asia/Singapore",
     "zh",
     1,
-    8,
+    "lecture.png",
     "Singapore",
     "mensa.org.sg",
   ],
@@ -164,7 +165,7 @@ const basePlaces = [
     "America/Toronto",
     "fr",
     5,
-    12,
+    "cafe.png",
     "Québec",
     "mensa.ca",
   ],
@@ -176,7 +177,7 @@ const basePlaces = [
     "America/Argentina/Buenos_Aires",
     "es",
     4,
-    7,
+    "board-games.png",
     "Buenos Aires",
     "mensa.org.ar",
   ],
@@ -188,7 +189,7 @@ const basePlaces = [
     "Pacific/Auckland",
     "en",
     3,
-    8,
+    "lecture.png",
     "Auckland",
     "mensa.org.nz",
   ],
@@ -201,7 +202,7 @@ const basePlaces = [
   zone: String(zone),
   lang: String(lang),
   continent: +continent,
-  photo: +photo,
+  photo: String(photo),
   region: String(region),
   site: "https://www." + String(site),
 }));
@@ -228,7 +229,7 @@ function destination(
     continent,
     site,
     region: city,
-    photo: 12,
+    photo: "cafe.png",
   };
 }
 const places = [
@@ -319,107 +320,56 @@ const sites: Record<string, string> = {
 };
 
 const topics = [
-  "Rencontres européennes|European Gathering|欧洲聚会|اللقاء الأوروبي",
-  "Congrès national|National Gathering|全国大会|المؤتمر الوطني",
-  "Café des langues|Language café|语言咖啡馆|مقهى اللغات",
-  "Regards sur la ville|City through a lens|城市摄影|عدسة المدينة",
-  "Échecs et stratégies|Chess and strategy|国际象棋策略|الشطرنج والاستراتيجية",
-  "Les frontières du cosmos|Edges of the cosmos|宇宙边界|حدود الكون",
-  "Randonnée panoramique|Scenic hike|徒步之旅|جولة في الطبيعة",
-  "Le club des lecteurs|Readers’ circle|读书会|نادي القراء",
-  "Week-end découverte|Discovery weekend|探索周末|عطلة استكشافية",
-  "Énigmes en famille|Family puzzles|家庭谜题|ألغاز عائلية",
-  "Assemblée des membres|Members’ assembly|会员大会|جمعية الأعضاء",
-  "Les coulisses de Mensa|Behind the scenes at Mensa|门萨幕后|خلف كواليس منسا",
+  copy("europeanGathering"),
+  copy("nationalGathering"),
+  copy("languageCafe"),
+  copy("cityThroughALens"),
+  copy("chessAndStrategy"),
+  copy("edgesOfTheCosmos"),
+  copy("scenicHike"),
+  copy("readersCircle"),
+  copy("discoveryWeekend"),
+  copy("familyPuzzles"),
+  copy("membersAssembly"),
+  copy("behindTheScenesAtMensa"),
 ];
 const onlineTopics = [
-  ["Les mystères du cerveau|Inside the brain|大脑的奥秘|أسرار الدماغ", "brain"],
-  [
-    "L’art du raisonnement|The art of reasoning|推理的艺术|فن الاستدلال",
-    "puzzles",
-  ],
-  [
-    "Des puces à l’IA|From chips to AI|从芯片到人工智能|من الرقائق إلى الذكاء الاصطناعي",
-    "chip",
-  ],
-  [
-    "Cartographier la Voie lactée|Mapping the Milky Way|绘制银河系地图|رسم خريطة درب التبانة",
-    "astronomy",
-  ],
-  [
-    "Lire Borges ensemble|Reading Borges together|共读博尔赫斯|نقرأ بورخيس معاً",
-    "books",
-  ],
-  [
-    "Portraits en lumière naturelle|Natural light portraits|自然光人像|صور بالضوء الطبيعي",
-    "camera",
-  ],
-  ["Finales d’échecs|Chess endgames|国际象棋残局|نهايات الشطرنج", "chess"],
-  [
-    "Créer un jeu de société|Board game design lab|桌游设计|تصميم ألعاب الطاولة",
-    7,
-  ],
-  ["Vivre sur Mars|Living on Mars|火星生活|الحياة على المريخ", 8],
-  ["Mémoire et musique|Memory and music|记忆与音乐|الذاكرة والموسيقى", "brain"],
-  [
-    "Photographier les étoiles|Star photography|星空摄影|تصوير النجوم",
-    "astronomy",
-  ],
-  [
-    "La géométrie du tangram|The geometry of tangrams|七巧板几何|هندسة التانغرام",
-    "puzzles",
-  ],
-  [
-    "La traduction littéraire|Translating fiction|文学翻译|ترجمة الأدب",
-    "books",
-  ],
-  [
-    "Architecture des ordinateurs|Computer architecture|计算机体系结构|بنية الحاسوب",
-    "chip",
-  ],
-  [
-    "Les collines en noir et blanc|Hills in monochrome|黑白山景|التلال بالأبيض والأسود",
-    "camera",
-  ],
-  ["Le jeu de go|Getting started with Go|围棋入门|مقدمة في لعبة غو", 7],
-  [
-    "Réflexes et intuition|Reflexes and intuition|反应与直觉|ردود الفعل والحدس",
-    "brain",
-  ],
-  ["Écrire un polar|Writing a mystery|推理小说创作|كتابة رواية غامضة", "books"],
-  [
-    "Comment naissent les étoiles|How stars are born|恒星的诞生|كيف تولد النجوم",
-    "astronomy",
-  ],
-  [
-    "Observer la lumière|Seeing light differently|观察光线|مراقبة الضوء",
-    "camera",
-  ],
-  [
-    "Le paradoxe du joueur|The gambler’s fallacy|赌徒谬误|مغالطة المقامر",
-    "puzzles",
-  ],
-  [
-    "Machines et créativité|Machines and creativity|机器与创造力|الآلات والإبداع",
-    "chip",
-  ],
-  ["La science du sommeil|The science of sleep|睡眠科学|علم النوم", "brain"],
-  [
-    "Voyage au centre de la Terre|Journey to Earth’s core|地心之旅|رحلة إلى مركز الأرض",
-    8,
-  ],
-  ["Le problème du cavalier|The knight’s tour|骑士巡游|جولة الحصان", "chess"],
+  [copy("insideTheBrain"), "brain.jpg"],
+  [copy("theArtOfReasoning"), "puzzles.jpg"],
+  [copy("fromChipsToAI"), "chip.jpg"],
+  [copy("mappingTheMilkyWay"), "astronomy.jpg"],
+  [copy("readingBorgesTogether"), "books.jpg"],
+  [copy("naturalLightPortraits"), "camera.jpg"],
+  [copy("chessEndgames"), "chess.jpg"],
+  [copy("boardGameDesignLab"), "board-games.png"],
+  [copy("livingOnMars"), "lecture.png"],
+  [copy("memoryAndMusic"), "brain.jpg"],
+  [copy("starPhotography"), "astronomy.jpg"],
+  [copy("theGeometryOfTangrams"), "puzzles.jpg"],
+  [copy("translatingFiction"), "books.jpg"],
+  [copy("computerArchitecture"), "chip.jpg"],
+  [copy("hillsInMonochrome"), "camera.jpg"],
+  [copy("gettingStartedWithGo"), "board-games.png"],
+  [copy("reflexesAndIntuition"), "brain.jpg"],
+  [copy("writingAMystery"), "books.jpg"],
+  [copy("howStarsAreBorn"), "astronomy.jpg"],
+  [copy("seeingLightDifferently"), "camera.jpg"],
+  [copy("theGamblerSFallacy"), "puzzles.jpg"],
+  [copy("machinesAndCreativity"), "chip.jpg"],
+  [copy("theScienceOfSleep"), "brain.jpg"],
+  [copy("journeyToEarthSCore"), "lecture.png"],
+  [copy("theKnightSTour"), "chess.jpg"],
 ] as const;
-const activityPhotos: Record<number, number | string> = {
-  2: 12,
-  3: "camera",
-  4: "chess",
-  5: "astronomy",
-  6: "hike",
-  7: "books",
-  9: "puzzles",
-  10: 8,
-  11: 7,
+const activityPhotos: Record<number, string> = {
+  2: "cafe.png",
+  3: "camera.jpg",
+  4: "chess.jpg",
+  5: "astronomy.jpg",
+  6: "hike.jpg",
+  7: "books.jpg",
+  9: "puzzles.jpg",
+  10: "lecture.png",
+  11: "board-games.png",
 };
 const venues = [
   "",
@@ -435,17 +385,17 @@ const venues = [
   "Assembly Hall",
   "Clubhouse",
 ];
-const activities: Record<number, string> = {
-  2: "Changez de table à chaque langue autour d’un café. Les débutants sont bienvenus.|Switch tables to try a new language over coffee. Beginners welcome.|边喝咖啡边换桌练习不同语言，欢迎初学者。|تنقّل بين الطاولات لممارسة لغات مختلفة مع القهوة. نرحب بالمبتدئين.",
-  3: "Explorez les reflets en ville et partagez trois clichés. Un téléphone suffit.|Look for reflections on a city walk, then share three shots. A phone is enough.|漫步城市寻找倒影，分享三张照片。手机即可。|اكتشف الانعكاسات في المدينة وشارك ثلاث صور. يكفي هاتفك.",
-  4: "Jouez trois parties rapides puis analysez une finale en groupe. Échiquiers fournis.|Play three quick games and analyse an endgame together. Boards provided.|下三局快棋，再一起分析残局。提供棋盘。|العب ثلاث مباريات سريعة ثم حلّل نهاية مباراة مع المجموعة. الرقع متوفرة.",
-  5: "Du ciel local aux galaxies lointaines, une séance commentée sous le dôme suivie de questions.|Travel from the local sky to distant galaxies under the dome, followed by a Q&A.|在穹顶下从本地星空走向遥远星系，随后自由提问。|رحلة تحت القبة من سماء المدينة إلى المجرات البعيدة تليها أسئلة.",
-  6: "Une boucle à pied avec pauses photo et lecture de carte en petits groupes.|Follow a circular trail with photo stops and a small-group map reading challenge.|沿环线徒步，途中拍照并分组挑战读图。|مسار دائري مع توقف للتصوير وتحدي قراءة الخرائط.",
-  7: "Apportez un livre traduit dans votre langue et comparez les premières pages.|Bring a book translated into your language and compare opening pages.|带来一本译作，比较不同语言的开篇。|أحضر كتاباً مترجماً إلى لغتك وقارن الصفحات الأولى.",
-  8: "Visite du centre historique, marché et dîner partagé. Chaque membre réserve son hébergement.|Explore the old town and market before a shared dinner. Arrange your own accommodation.|参观老城和市场后共进晚餐，住宿自理。|جولة في المدينة القديمة والسوق ثم عشاء جماعي. الإقامة على نفقة المشاركين.",
-  9: "En binômes, inventez des silhouettes de tangram puis défiez une autre équipe.|Design tangram silhouettes in pairs and challenge another team.|两人一组设计七巧板图案，挑战另一队。|صمّموا أشكال التانغرام في أزواج وتحدّوا فريقاً آخر.",
-  10: "Bilan des projets de la section et choix des prochaines activités avec les bénévoles.|Review local projects and plan upcoming activities with volunteers.|回顾本地项目，与志愿者规划活动。|راجع المشاريع المحلية وخطط للأنشطة مع المتطوعين.",
-  11: "Découvrez comment les bénévoles préparent une soirée jeux et proposez votre propre activité.|See how volunteers run a games night and pitch your own activity.|了解志愿者如何组织游戏之夜，并提出你的活动。|اكتشف كيف ينظّم المتطوعون أمسية ألعاب واقترح نشاطك.",
+const activities: Record<number, Localized> = {
+  2: copy("switchTablesToTryANewLanguage"),
+  3: copy("lookForReflectionsOnACityWalk"),
+  4: copy("playThreeQuickGamesAndAnalyseAn"),
+  5: copy("travelFromTheLocalSkyToDistant"),
+  6: copy("followACircularTrailWithPhotoStops"),
+  7: copy("bringABookTranslatedIntoYourLanguage"),
+  8: copy("exploreTheOldTownAndMarketBefore"),
+  9: copy("designTangramSilhouettesInPairsAndChallenge"),
+  10: copy("reviewLocalProjectsAndPlanUpcomingActivities"),
+  11: copy("seeHowVolunteersRunAGamesNight"),
 };
 
 // Convert a daytime wall-clock hour in the host city to an instant.
@@ -460,6 +410,13 @@ function localStart(midnight: number, hour: number, zone: string) {
     .replace(" ", "T");
   return guess + (guess - Date.parse(wall + ":00Z"));
 }
+const hybridSessions = new Set(["mwe-107", "mwe-205", "mwe-207"]);
+const remoteInstructions = copy("joinInPersonOrByVideoChoose");
+// These sample organizers supplied only the original announcement.
+const localAnnouncements: Record<
+  number,
+  { lang: string; title: string; description: string }
+> = announcements;
 let onlineIndex = 0;
 // Keep demo IDs stable when a published program replaces a generated event.
 const publishedIds = new Set(programs.map((p) => p.id));
@@ -470,7 +427,15 @@ const scheduled = Array.from({ length: 100 + visits.length }, (_, i) => i)
     const tour = visit?.tour;
     const archived = i >= 90 && i < 100;
     const slot = (i * 17) % 100,
-      format = visit ? 0 : slot >= 90 ? 2 : slot >= 65 ? 1 : 0;
+      format = hybridSessions.has("mwe-" + (101 + i))
+        ? 2
+        : visit
+          ? 0
+          : slot >= 90
+            ? 2
+            : slot >= 65
+              ? 1
+              : 0;
     const gathering = gatherings[101 + i];
     const p = visit
       ? cities.find((c) => c.key === visit.city)!
@@ -535,7 +500,7 @@ const scheduled = Array.from({ length: 100 + visits.length }, (_, i) => i)
       tour?.description ??
       gathering?.description ??
       (remote
-        ? "Une présentation suivie de questions et de discussions en petits groupes à distance.|Join a live presentation followed by questions and small group discussions online.|在线讲座后设有问答和分组讨论。|عرض مباشر تليه أسئلة ونقاشات ضمن مجموعات صغيرة."
+        ? copy("joinALivePresentationFollowedByQuestions")
         : activities[category]);
     const photo =
       visit?.photo ??
@@ -543,33 +508,52 @@ const scheduled = Array.from({ length: 100 + visits.length }, (_, i) => i)
       webinar?.[1] ??
       activityPhotos[category] ??
       p.photo;
+    const announcement = localAnnouncements[101 + i];
+    const national = places.find((place) => place.code === org);
+    const langs =
+      gathering?.langs ??
+      (national
+        ? [national.lang]
+        : tour
+          ? ["en"]
+          : ["en", i % 3 ? "fr" : "ar"]);
     const original =
-      gathering || visit
-        ? "en"
-        : i % 11 === 7
-          ? "zh"
-          : i % 9 === 4
-            ? "fr"
-            : "en";
+      announcement?.lang ??
+      (demoLanguages.includes(langs[0]) ? langs[0] : "en");
     const texts: Record<string, { title: string; description: string }> = {};
-    languages.forEach((lang, j) => {
-      if (visit || gathering || i % 5 !== 4 || lang === original)
-        texts[lang] = {
-          title:
-            title.split("|")[j] + (visit && !tour ? " · " + visit.venue : ""),
-          description: description.split("|")[j],
-        };
-    });
+    if (announcement) {
+      texts[original] = {
+        title: announcement.title,
+        description: announcement.description,
+      };
+    } else
+      demoLanguages.forEach((lang) => {
+        if (visit || gathering || i % 5 !== 4 || lang === original)
+          texts[lang] = {
+            title: title[lang] + (visit && !tour ? " · " + visit.venue : ""),
+            description:
+              description[lang] +
+              (format === 2 && !archived ? " " + remoteInstructions[lang] : ""),
+          };
+      });
     return {
       source: { kind: "fictional" },
+      price:
+        [0, 1, 8].includes(category) || gathering
+          ? "paid"
+          : i % 7 === 0
+            ? "unknown"
+            : "free",
       allDay: false,
       locationKind: remote ? "online" : "city",
       parentId: gathering?.parentId,
       registration:
-        !gathering?.parentId && i < 90 && (gathering || i % 3 === 0)
+        !gathering?.parentId &&
+        !archived &&
+        (format === 2 || (i < 90 && (gathering || i % 3 === 0)))
           ? "https://example.org/?event=mwe-" + (101 + i)
           : undefined,
-      englishTitle: title.split("|")[1],
+      englishTitle: title.en,
       id: "mwe-" + (101 + i),
       format,
       category,
@@ -581,13 +565,7 @@ const scheduled = Array.from({ length: 100 + visits.length }, (_, i) => i)
       zone,
       texts,
       original,
-      langs:
-        gathering?.langs ??
-        (tour
-          ? ["en"]
-          : remote
-            ? ["en", i % 3 ? "fr" : "ar"]
-            : [...new Set([p.lang, "en"])]),
+      langs,
       photo,
       venue: remote
         ? ""
@@ -603,11 +581,11 @@ const scheduled = Array.from({ length: 100 + visits.length }, (_, i) => i)
           : undefined,
       videoDate: end + day,
       tag:
-        photo === "chess"
+        photo === "chess.jpg"
           ? "Chess"
-          : photo === "camera"
+          : photo === "camera.jpg"
             ? "Photo"
-            : ["chip", "brain", "astronomy"].includes(String(photo))
+            : ["chip.jpg", "brain.jpg", "astronomy.jpg"].includes(photo)
               ? "Science"
               : "Mensa",
     };
@@ -630,48 +608,36 @@ const silvensa: EventItem = {
   venue: "Bradbenken 3 · Bergen",
   langs: ["en", "no"],
   original: "en",
-  photo: "bergen",
+  photo: "bergen.jpg",
   updated: anchor,
   registration: undefined,
   video: undefined,
   videoDate: 0,
   tag: "Mensa",
-  texts: {
-    en: {
-      title: "Silvensa",
-      description:
-        "Celebrate the new year in Bergen with Mensa Norway. Explore the historic waterfront, take the funicular up Mount Fløyen and join fellow members for quizzes, workshops and a New Year’s Eve celebration. This demo uses illustrative arrival and departure times.",
-    },
-    fr: {
-      title: "Silvensa",
-      description:
-        "Passez le Nouvel An à Bergen avec Mensa Norvège. Découvrez les quais historiques, prenez le funiculaire du mont Fløyen et retrouvez les membres pour des quiz, des ateliers et le réveillon. Les heures d’arrivée et de départ sont fictives.",
-    },
-    zh: {
-      title: "Silvensa",
-      description:
-        "与挪威门萨在卑尔根迎接新年。漫步历史码头，乘缆车登上弗洛伊恩山，参加问答、工作坊和跨年晚会。抵达和离开时间仅供演示。",
-    },
-    ar: {
-      title: "Silvensa",
-      description:
-        "استقبل العام الجديد في برغن مع منسا النرويج. استكشف الميناء التاريخي واصعد جبل فلوين بالقطار الجبلي وشارك في المسابقات وورش العمل واحتفال رأس السنة. أوقات الوصول والمغادرة افتراضية.",
-    },
-  },
+  texts: Object.fromEntries(
+    demoLanguages.map((lang) => [
+      lang,
+      {
+        title: copy("silvensaTitle")[lang],
+        description: copy("silvensaDescription")[lang],
+      },
+    ]),
+  ),
 };
 const published = programs.map((program): EventItem => {
   const place = cities.find((p) => p.key === program.city)!;
   const zone = place.zone;
   const texts = Object.fromEntries(
-    languages.map((lang, j) => [
+    demoLanguages.map((lang) => [
       lang,
       {
-        title: program.title.split("|")[j],
-        description: program.description.split("|")[j],
+        title: program.title[lang],
+        description: program.description[lang],
       },
     ]),
   );
   return {
+    price: program.pricing ? "paid" : "unknown",
     program: {
       from: program.from,
       to: program.to,
@@ -746,6 +712,40 @@ const series = [
   { id: "silvensa", name: "Silvensa", events: ["mwe-231"] },
   { id: "ibd", name: "International Board of Directors", events: ["mwe-232"] },
 ];
+const about: Record<string, Localized> = {
+  DE: copy("exploreRegionalMeetupsAndOnlineTalksHosted"),
+  BR: copy("meetMembersFromBrazilAndAcrossLatin"),
+  FB: copy("smallGroupTripsForMensaMembers"),
+  SIG: copy("anInternationalInterestGroupForMembersWho"),
+};
+const highlights: Record<string, number> = {
+  AT: 101,
+  MY: 102,
+  BR: 103,
+  US: 108,
+  CA: 113,
+  AU: 120,
+  SE: 124,
+  FR: 134,
+  NO: 231,
+  KR: 232,
+  DE: 110,
+  JP: 117,
+};
+const guides: Record<string, { instructions: Localized; url: string }> = {
+  DE: {
+    instructions: copy("guestGermany"),
+    url: "https://www.mensa.de/register-guest-membership/",
+  },
+  MY: {
+    instructions: copy("accountMalaysia"),
+    url: "https://register.myamg2027.com/",
+  },
+};
+const channels: Record<string, string> = {
+  BR: "mensa-brasil",
+  DE: "mensa-in-deutschland",
+};
 export const snapshot: CatalogSnapshot = {
   cities,
   organizations: [
@@ -755,6 +755,15 @@ export const snapshot: CatalogSnapshot = {
         id: p.code,
         kind: "national" as const,
         country: p.code,
+        registrationGuide: guides[p.code],
+        about: about[p.code],
+        featuredEventId: highlights[p.code]
+          ? "mwe-" + highlights[p.code]
+          : undefined,
+        channel: channels[p.code]
+          ? "https://mensa-mtl-labs.github.io/mensatubes/channel/" +
+            channels[p.code]
+          : undefined,
         site: p.site,
       })),
     ...Object.entries(orgs).map(([id, name]) => ({
@@ -762,6 +771,7 @@ export const snapshot: CatalogSnapshot = {
       name,
       kind: id === "SIG" ? ("sig" as const) : ("international" as const),
       site: sites[id],
+      about: about[id],
     })),
   ],
   series: series.map(({ id, name }) => ({ id, name })),

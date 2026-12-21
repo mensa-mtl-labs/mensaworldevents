@@ -1,23 +1,20 @@
+import { translate, locales } from "./messages";
 import { createContext, useContext } from "react";
-import { places, orgs, languages, type EventItem } from "../catalog/catalog";
+import { places, orgs, type EventItem } from "../catalog/catalog";
 export const Locale = createContext("en");
 export const continents = [
-  "Europe|Europe|欧洲|أوروبا",
-  "Asie|Asia|亚洲|آسيا",
-  "Afrique|Africa|非洲|أفريقيا",
-  "Océanie|Oceania|大洋洲|أوقيانوسيا",
-  "Amérique du Sud|South America|南美洲|أمريكا الجنوبية",
-  "Amérique du Nord|North America|北美洲|أمريكا الشمالية",
+  "europe",
+  "asia",
+  "africa",
+  "oceania",
+  "southAmerica",
+  "northAmerica",
 ];
-export const formats = [
-  "Présentiel|In person|线下|حضوري",
-  "En ligne|Online|在线|عبر الإنترنت",
-  "Hybride|Hybrid|混合|هجين",
-];
+export const formats = ["formatInPerson", "online", "hybrid"];
 export function useText() {
   const lang = useContext(Locale);
-  const t = (s: string) =>
-    s.split("|")[languages.indexOf(lang)] ?? s.split("|")[0];
+  const t = (key: string | Record<string, string>) => translate(lang, key);
+  const rtl = locales[lang].direction === "rtl";
   const region = new Intl.DisplayNames(lang, { type: "region" }),
     language = new Intl.DisplayNames(lang, { type: "language" });
   const country = (code: string) =>
@@ -37,5 +34,5 @@ export function useText() {
       day: "numeric",
       month: "short",
     }).formatRange(e.start, e.end - 1);
-  return { t, lang, org, country, info, date, period, language };
+  return { t, rtl, lang, org, country, info, date, period, language };
 }
