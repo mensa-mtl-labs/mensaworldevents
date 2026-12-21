@@ -1,3 +1,5 @@
+import { usePagination } from "../components/Pagination";
+import type { EventItem } from "../catalog/catalog";
 import { usePortal } from "../app/Portal";
 import { useText } from "../i18n/useText";
 import { archiveYears, publicQuery } from "../navigation/paths";
@@ -16,26 +18,22 @@ function ArchivePicker() {
   return (
     <div className="archivePicker">
       <select
-        aria-label={t("Année|Year|年|السنة")}
+        aria-label={t("year")}
         value={year || ""}
         onChange={(e) => select([e.target.value])}
       >
-        <option value="">
-          {t("Parcourir par année|Browse by year|按年浏览|تصفح حسب السنة")}
-        </option>
+        <option value="">{t("browseByYear")}</option>
         {archiveYears.map((y) => (
           <option key={y}>{y}</option>
         ))}
       </select>
       {year && (
         <select
-          aria-label={t("Mois|Month|月|الشهر")}
+          aria-label={t("month")}
           value={month || ""}
           onChange={(e) => select([year, e.target.value])}
         >
-          <option value="">
-            {t("Tous les mois|All months|所有月份|كل الأشهر")}
-          </option>
+          <option value="">{t("allMonths")}</option>
           {numbers(12).map((m) => (
             <option value={m} key={m}>
               {date(Date.UTC(+year, +m - 1, 1), "UTC", { month: "long" })}
@@ -45,13 +43,11 @@ function ArchivePicker() {
       )}
       {month && (
         <select
-          aria-label={t("Jour|Day|日|اليوم")}
+          aria-label={t("archiveDay")}
           value={day || ""}
           onChange={(e) => select([year, month, e.target.value])}
         >
-          <option value="">
-            {t("Tous les jours|All days|所有日期|كل الأيام")}
-          </option>
+          <option value="">{t("allDays")}</option>
           {numbers(new Date(Date.UTC(+year, +month, 0)).getUTCDate()).map(
             (d) => (
               <option value={d} key={d}>
@@ -64,44 +60,34 @@ function ArchivePicker() {
     </div>
   );
 }
-const pageSize = 24;
+
 export function CatalogPage() {
   const p = usePortal();
   if (p.subpage) return p.subpageContent();
   return p.layout(<CatalogResults />);
 }
-export function CatalogResults() {
+export function CatalogResults({ selection }: { selection?: EventItem[] }) {
   const p = usePortal();
-  const { t } = useText();
-  const pages = Math.ceil(p.results.length / pageSize);
-  const current = Math.min(pages, Number(p.f.page || 1));
-  const start = (current - 1) * pageSize;
+  const { visible, sizePicker, pagination } = usePagination(
+    selection ?? p.results,
+  );
+  if (selection)
+    return (
+      <>
+        {sizePicker}
+        {p.cards(visible, false)}
+        {pagination}
+      </>
+    );
   return (
     <>
       {(p.path === "/events" || p.page.period) && <ArchivePicker />}
       {p.listing(
         <>
-          {p.cards(p.results.slice(start, start + pageSize))}
-          {pages > 1 && (
-            <div
-              className="pagination toolbar"
-              role="navigation"
-              aria-label={t("Pages|Pages|页码|الصفحات")}
-            >
-              {Array.from({ length: pages }, (_, i) => (
-                <button
-                  key={i}
-                  aria-current={current === i + 1 ? "page" : undefined}
-                  onClick={() =>
-                    p.go(p.view, { page: i ? String(i + 1) : undefined })
-                  }
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-          )}
+          {p.cards(visible)}
+          {pagination}
         </>,
+        sizePicker,
       )}
     </>
   );

@@ -20,7 +20,7 @@ test("catalog counts and event integrity", () => {
   assert.equal(new Set(events.map((e) => e.category)).size, 12);
   assert.deepEqual(
     [0, 1, 2].map((f) => events.filter((e) => e.format === f).length),
-    [100, 25, 10],
+    [97, 25, 13],
   );
   for (const e of events)
     assert.ok(e.end > e.start && e.org && (e.format === 1 || e.place));
@@ -73,9 +73,10 @@ test("demo gatherings and illustrations", () => {
   }
   for (const q of ["EMAG", "AMG", "GLAM"])
     assert.ok(events.some((e) => matches(e, { q, cat: "0" }, "UTC")));
-  for (const e of events)
-    if (typeof e.photo === "string")
-      assert.ok(existsSync("public/activities/" + e.photo + ".jpg"));
+  for (const { photo } of [...events, ...cities]) {
+    assert.match(photo, /^[a-zA-Z0-9_-]+\.(jpg|png)$/);
+    assert.ok(existsSync("public/activities/" + photo), photo);
+  }
   const online = events.filter((e) => e.format === 1);
   assert.equal(
     new Set(online.map((e) => e.texts[e.original].title)).size,
@@ -137,4 +138,27 @@ test("the Canadian gala takes place within the national gathering", () => {
   assert.equal(parent.id, "mwe-113");
   assert.ok(gala.start >= parent.start && gala.end <= parent.end);
   assert.equal(gala.place?.key, parent.place?.key);
+});
+test("Fictional national and local sessions use their organizer's language", () => {
+  const byId = (id: number) => events.find((e) => e.id === "mwe-" + id)!;
+  for (const [id, code] of [
+    [110, "de"],
+    [111, "hi"],
+    [117, "ja"],
+    [129, "es"],
+    [124, "sv"],
+    [134, "fr"],
+    [205, "ms"],
+    [207, "ja"],
+  ] as const) {
+    const e = byId(id);
+    assert.deepEqual(e.langs, [code], e.id);
+    assert.ok(matches(e, { spoken: code }, "UTC"));
+    assert.ok(!matches(e, { spoken: "en" }, "UTC"));
+  }
+  assert.deepEqual(byId(113).langs, ["fr", "en"]);
+  assert.deepEqual(byId(103).langs, ["pt", "es", "en"]);
+  assert.equal(byId(117).original, "ja");
+  assert.ok(!byId(117).texts.en);
+  assert.equal(byId(105).original, "en");
 });

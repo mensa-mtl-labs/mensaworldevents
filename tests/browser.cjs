@@ -104,7 +104,43 @@ const server = http
         await p.locator('a.eventCard[href*="amg-malaysia"]').count(),
         1,
       );
-      await p.goto(url + "online/");
+      await p.goto(url + "online/?city=munich-de&radius=25&country=DE");
+      await p.waitForURL(/\/online\/$/);
+      await p.waitForSelector("main .eventCard");
+      assert.equal(
+        await p.locator(".filterPanel,.searchbar button").count(),
+        0,
+      );
+      assert.equal(await p.locator(".copyEvent").count(), 0);
+      await click(".languageMenu summary");
+      await p.locator('.languageMenu input[value="ja"]').check();
+      await p.waitForURL(/language=ja/);
+      await p.waitForSelector('.eventCard b[lang="ja"]');
+      assert.equal(await p.locator(".prefs select").inputValue(), "en");
+      assert(
+        (await p.locator(".eventCard").allTextContents()).every(
+          (text) => text.includes("Japanese") && !text.includes("English"),
+        ),
+      );
+      await p.locator('.languageMenu input[value="en"]').check();
+      await p.waitForURL((u) => u.searchParams.get("language") === "ja,en");
+      await p.locator('.languageMenu input[value="ja"]').uncheck();
+      await click(".languageMenu summary");
+      await p.waitForURL(/language=en/);
+      await p.locator(".onlineControls select[name=hour]").selectOption("3");
+      await p.waitForURL(/hour=evening/);
+      await p.reload();
+      await p.waitForSelector(".onlineControls");
+      assert.equal(
+        await p.locator(".onlineBar > .moreFilters:first-child").count(),
+        1,
+      );
+      assert.equal(
+        await p.locator(".onlineControls select[name=hour]").inputValue(),
+        "3",
+      );
+      await click(".resetOnline");
+      await p.waitForURL(/\/online\/$/);
       await box.fill("AMG Malaysia");
       await p.waitForSelector(".empty");
       assert.equal(await p.locator(".suggestions [role=option]").count(), 0);
@@ -179,16 +215,33 @@ const server = http
       assert.equal(await p.locator("html").getAttribute("lang"), "en");
       await p.locator(".prefs select").selectOption("fr");
       await click(".backLink");
-      await click("nav button:nth-child(2)");
+      await click("nav [data-view=map]");
       await snap("map");
+      assert.equal(
+        await p.locator(".onlineBar > .moreFilters:first-child").count(),
+        1,
+      );
       const selectedCards = p.locator(".pinEvents .eventCard");
-      assert.equal(await p.locator(".atlas .eventCard, .maplist").count(), 0);
+      assert((await p.locator(".atlas .eventCard").count()) > 0);
       const europe = p.locator('.pin[aria-label*="Prague"]');
       await europe.click();
-      assert.equal(
-        await selectedCards.count(),
-        Number(await europe.innerText()),
+      const totalAtPin = Number(await europe.innerText());
+      assert.equal(await selectedCards.count(), Math.min(totalAtPin, 24));
+      await p.locator(".pinEvents select[name=perPage]").selectOption("12");
+      await p.waitForURL(
+        (u) =>
+          u.searchParams.get("perPage") === "12" &&
+          u.searchParams.has("marker"),
       );
+      assert.equal(await selectedCards.count(), 12);
+      await click(".pinEvents .pagination button:nth-child(2)");
+      await p.waitForURL((u) => u.searchParams.get("page") === "2");
+      assert.equal(await selectedCards.count(), Math.min(totalAtPin - 12, 12));
+      await p.locator(".pinEvents select[name=perPage]").selectOption("24");
+      await p.waitForURL(
+        (u) => !u.searchParams.has("page") && !u.searchParams.has("perPage"),
+      );
+      assert.equal(await selectedCards.count(), Math.min(totalAtPin, 24));
       await europe.click();
       assert.equal(await selectedCards.count(), 0);
       const japan = p.locator('.pin[aria-label*="Kyoto"]');
@@ -213,7 +266,7 @@ const server = http
       await p.waitForSelector(".pin.chosen");
       await click(".pinEvents .dismiss");
       assert.equal(await selectedCards.count(), 0);
-      await click("nav button:nth-child(3)");
+      await click("nav [data-view=calendar]");
       await p.locator(".prefs select").selectOption("fr");
       await snap("cal");
       const { anchor } = await import("../src/data/demo/demoCatalog.ts");
@@ -286,8 +339,133 @@ const server = http
       assert.equal(new URL(p.url()).searchParams.get("mode"), "week");
       assert.equal(await cursor.inputValue(), a);
       await p.goto(url + "calendar/");
-      await click("nav button:nth-child(4)");
+      await click("nav [data-view=online]");
+      await p.waitForSelector("main .eventCard");
       await snap("online");
+      await p.goto(url + "online/?sort=latest&layout=list");
+      await p.waitForSelector(".rowSchedule");
+      await snap("online-list");
+      const aligned = await p.locator(".rows .eventCard").evaluateAll((cards) =>
+        cards.map((card) => {
+          const date = card
+            .querySelector(".rowSchedule time")
+            .getBoundingClientRect();
+          return [
+            Math.round(date.left),
+            Math.round(date.top - card.getBoundingClientRect().top),
+          ];
+        }),
+      );
+      assert(aligned.length > 1);
+      assert(
+        aligned.every(
+          ([x, y]) => x === aligned[0][0] && Math.abs(y - aligned[0][1]) <= 1,
+        ),
+      );
+      await p.setViewportSize({ width: 390, height: 844 });
+      await snap("online-list-mobile");
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await p.setViewportSize({ width: 1440, height: 960 });
+      await p.goto(url + "online/");
+      await p.waitForSelector("main .eventCard");
+      const tz = p.locator(".onlineZone .zoneTrigger");
+      const zoneSearch = p.locator(".zoneSearch input");
+      const local = await p.evaluate(
+        () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      );
+      assert.equal(await tz.getAttribute("value"), local);
+      await tz.click();
+      const offsets = p.locator(".zoneList [data-offset]");
+      await offsets.first().waitFor();
+      assert((await offsets.count()) < 45);
+      await snap("timezone");
+      await p.locator('[data-offset="UTC+01:00"]').click();
+      await p.waitForURL((u) => u.searchParams.get("timezone") === "+01:00");
+      assert.equal(await offsets.count(), 0);
+      await tz.click();
+      await click(".zoneLocal");
+      await p.waitForURL((u) => !u.searchParams.has("timezone"));
+      await tz.click();
+      await zoneSearch.fill("Canada");
+      await snap("zone-canada");
+      assert((await offsets.count()) <= 10);
+      await zoneSearch.fill("montreal");
+      const montreal = await offsets.first().getAttribute("data-offset");
+      await offsets.first().click();
+      await p.waitForURL(
+        (u) => u.searchParams.get("timezone") === montreal.slice(3),
+      );
+      await tz.click();
+      await zoneSearch.fill("xyzxyz");
+      await p.waitForSelector(".zoneMenu [role=status]");
+      await p.keyboard.press("Escape");
+      const other = "+09:00";
+      await tz.click();
+      await zoneSearch.fill("Tokyo");
+      await zoneSearch.press("Enter");
+      await p.waitForURL((u) => u.searchParams.get("timezone") === other);
+      const topic = (name) =>
+        p.locator(".onlineTopics").getByRole("button", { name, exact: true });
+      await topic("Talks and workshops").click();
+      await p.waitForURL(/category=talks/);
+      await topic("Games").click();
+      await p.waitForURL(
+        (u) => u.searchParams.get("category") === "talks,games",
+      );
+      await p.reload();
+      await p.waitForSelector("main .eventCard");
+      assert.equal(await tz.getAttribute("value"), other);
+      assert.equal(
+        await p.locator(".onlineTopics button[aria-pressed=true]").count(),
+        2,
+      );
+      const formats = await p.locator(".cardFormat").allTextContents();
+      assert(formats.includes("Hybrid") && formats.includes("Online"));
+      await snap("multiple-topics");
+      await topic("Talks and workshops").click();
+      await p.waitForURL((u) => u.searchParams.get("category") === "games");
+      await topic("All").click();
+      await p.waitForURL(
+        (u) =>
+          !u.searchParams.has("category") &&
+          u.searchParams.get("timezone") === other,
+      );
+      await click(".resultCount .resetOnline");
+      await p.waitForURL(/\/online\/$/);
+      assert.equal(await tz.getAttribute("value"), local);
+      await p.setViewportSize({ width: 390, height: 844 });
+      await snap("online-phone");
+      await click(".onlineTopics button:nth-child(2)");
+      await p.waitForURL(/category=/);
+      await p.locator(".prefs select").selectOption("ar");
+      await snap("online-rtl");
+      await tz.click();
+      await zoneSearch.fill("باريس");
+      await p.waitForSelector(".zoneList [role=option]");
+      await snap("zone-rtl");
+      await zoneSearch.press("Escape");
+      await click(".resetOnline");
+      await click(".onlineBar button:nth-child(2)");
+      await p.waitForSelector(".tubeLink");
+      assert.equal(
+        await p
+          .locator(
+            ".onlineDates:not(.languageMenu), .onlineZone, select[name=hour]",
+          )
+          .count(),
+        0,
+      );
+      await snap("online-replays");
+      await p.locator(".prefs select").selectOption("en");
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
       await click("header .brand");
       await p.setViewportSize({ width: 390, height: 844 });
       await snap("phone");
@@ -307,12 +485,16 @@ const server = http
       await p.waitForFunction(
         () => document.querySelector(".shelfTrack").scrollLeft < -300,
       );
-      await click('[aria-label="Theme"]');
+      await click(".prefs button");
       await snap("light");
       await p.locator(".prefs select").selectOption("fr");
       await click(".searchbar button:nth-child(3)");
       await snap("filter");
-      await p.locator(".filterPanel .fields select").first().selectOption("CZ");
+      await click('.filterPanel [data-filter="country"] summary');
+      await p
+        .locator('.filterPanel [data-filter="country"] input[value="CZ"]')
+        .check();
+      await p.keyboard.press("Escape");
       await click(".filterPanel .primary");
       await snap("results");
       await click(".switch button:last-child");
@@ -407,13 +589,13 @@ const server = http
       await p.locator(".prefs select").selectOption("ar");
       await p.waitForSelector(".fallback");
       assert.equal(await p.locator("html").getAttribute("dir"), "rtl");
-      assert.equal(await p.locator(".description").getAttribute("lang"), "fr");
-      await p.locator(".prefs select").selectOption("fr");
+      assert.equal(await p.locator(".description").getAttribute("lang"), "en");
+      await p.locator(".prefs select").selectOption("en");
       assert.equal(await p.locator(".fallback").count(), 0);
       await p.goto(url + "calendar/?archive=replay");
       await p.waitForSelector(".agenda .calitem");
       assert.equal(await p.locator(".agenda .calitem").count(), 5);
-      await p.goto(url + "map/");
+      await p.goto(url + "in-person/");
       await click(".pin");
       await p.waitForSelector(".pinEvents");
       await snap("map-mobile");
@@ -427,21 +609,28 @@ const server = http
       await p.locator(".prefs select").selectOption("fr");
       await p.waitForSelector(".eventCard");
       assert(
-        (await p.locator("main .toolbar").first().innerText()).includes(
-          "nationaux",
-        ),
+        (await p.locator(".onlineTopics").innerText()).includes("nationaux"),
       );
-      await click(".searchbar button:nth-child(3)");
       assert.equal(
-        await p.locator(".filterPanel .fields select").nth(5).inputValue(),
-        "0,1",
+        await p.locator(".onlineTopics button[aria-pressed=true]").count(),
+        2,
       );
-      await click(".filterPanel .dismiss");
       await p.goto(url + "online/");
       await p.getByText("Replays", { exact: true }).first().click();
       await click("nav button");
       await p.waitForSelector("main section");
       await p.goto(url + "organizations/");
+      await p.goto(url + "organizations/mensa-germany/");
+      await p.waitForSelector(
+        '.hostBanner a[href$="/channel/mensa-in-deutschland"]',
+      );
+      await snap("host-mobile");
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await p.waitForSelector(
+        '.registrationGuide a[href="https://www.mensa.de/register-guest-membership/"]',
+      );
+      await snap("host");
+      await p.setViewportSize({ width: 390, height: 844 });
       await p.goto(url + "organizations/far-and-bright/");
       await p.waitForSelector(".profilePage .eventCard");
       assert.equal(await p.locator(".profilePage .eventCard").count(), 3);
@@ -454,8 +643,7 @@ const server = http
       assert.equal(await p.locator(".eventCard").count(), 3);
       await p.goto(url + "organizations/");
       await click(".org");
-      await p.waitForSelector(".profilePage .eventCard");
-      await click(".profilePage .eventCard");
+      await click(".profilePage .hostPick, .profilePage .eventCard");
       await p.waitForSelector(".eventPage");
       await p.goBack();
       await p.waitForSelector(".profilePage");
@@ -468,7 +656,13 @@ const server = http
       await snap("english");
       await p.goto(url + "calendar/");
       for (let i = 0; i < 5; i++) {
-        await p.locator("main .toolbar button").nth(i).click();
+        await p
+          .locator("main .toolbar")
+          .filter({ hasText: "Agenda" })
+          .first()
+          .locator("button")
+          .nth(i)
+          .click();
         await p.waitForTimeout(100);
       }
       await p.goto(url + "");
@@ -478,13 +672,13 @@ const server = http
       await p.reload();
       await p.waitForSelector(".eventCard");
       assert.equal(await p.locator(".query input").inputValue(), "Prague");
-      await p.goto(url + "map/");
+      await p.goto(url + "in-person/");
       await p.locator(".prefs select").selectOption("fr");
       await click('[aria-label="Zoom +"]');
       await click('[aria-label="Zoom −"]');
       await click('[aria-label="Globe"]');
       await p.context().grantPermissions([]);
-      await click('[aria-label="Ma position"]');
+      await click(".locateCountry");
       await p.waitForSelector('p[role="status"]');
       await click("nav button");
       await p.goBack();
@@ -516,7 +710,7 @@ const server = http
       await p.locator(".archivePicker select").nth(2).selectOption("31");
       await p.waitForURL(/events\/2026\/12\/31\/$/);
       await p.waitForSelector('a.eventCard[href$="/events/2026/silvensa/"]');
-      await p.goto(url + "map/?country=DE&zoom=3&lng=11&lat=49&density=yes");
+      await p.goto(url + "in-person/?country=DE&zoom=3&lng=11&lat=49");
       await click('[aria-label="Zoom +"]');
       await p.waitForURL((u) => u.searchParams.get("zoom") === "5.1");
       await p.reload();
@@ -528,10 +722,10 @@ const server = http
       );
       await p.goto(url + "countries/germany/?language=de");
       await p.waitForSelector(".eventCard");
-      await click("nav button:nth-child(2)");
+      await click("nav [data-view=map]");
       await p.waitForURL(
         (u) =>
-          u.pathname.endsWith("/map/") &&
+          u.pathname.endsWith("/in-person/") &&
           u.searchParams.get("country") === "DE" &&
           u.searchParams.get("language") === "de",
       );
@@ -539,17 +733,137 @@ const server = http
       await p.waitForSelector(".eventCard");
       await p.goto(url + "events/?country=DE,US&language=en,de");
       await p.waitForSelector(".eventCard");
-      await click(".searchbar button:nth-child(3)");
+      await click(".moreFilters");
       await p.locator('.filterPanel [data-filter="country"] summary').click();
       await p
         .locator('.filterPanel [data-filter="country"] input[value="JP"]')
         .check();
       await p.waitForURL((u) => u.searchParams.get("country") === "DE,US,JP");
+      await p.goto(url + "events/?country=DE&language=en,de&format=hybrid");
+      await p.locator("select[name=price]").selectOption("free");
+      await click(".weekdayBar button:nth-child(6)");
+      await click(".weekdayBar button:nth-child(7)");
+      await p.waitForURL((u) => u.searchParams.get("days") === "sat,sun");
+      await click("nav [data-view=online]");
+      await p.waitForURL(
+        (u) =>
+          u.pathname.endsWith("/online/") && !u.searchParams.has("country"),
+      );
+      await click("nav [data-view=map]");
+      await p.waitForURL(
+        (u) =>
+          u.pathname.endsWith("/in-person/") &&
+          u.searchParams.get("country") === "DE" &&
+          !u.searchParams.has("format"),
+      );
+      await click("nav [data-view=calendar]");
+      await p.waitForURL(
+        (u) =>
+          u.pathname.endsWith("/calendar/") &&
+          u.searchParams.get("format") === "hybrid",
+      );
+      const shared = new URL(p.url()).searchParams;
+      assert.equal(shared.get("price"), "free");
+      assert.equal(shared.get("language"), "en,de");
+      assert.equal(shared.get("days"), "sat,sun");
+      await p.goto(url + "in-person/");
+      await p.context().grantPermissions(["geolocation"]);
+      await p.context().setGeolocation({ longitude: 13.4, latitude: 52.5 });
+      await click(".locateCountry");
+      await p.waitForURL((u) => u.searchParams.get("country") === "DE");
+      assert.equal(new URL(p.url()).search, "?country=DE");
+      const map = p.locator(".mapframe");
+      assert(Number(await map.getAttribute("data-zoom")) > 5);
+      await map.scrollIntoViewIfNeeded();
+      await snap("germany-fit");
+      await click(".localCountry summary");
+      await snap("country-options");
+      assert.equal(await p.locator(".localCountry .optionGroup").count(), 6);
+      assert.equal(
+        await p
+          .locator(
+            '.localCountry [role=group][aria-label=Europe] input[value="FR"]',
+          )
+          .count(),
+        1,
+      );
+      assert.equal(
+        await p
+          .locator(
+            '.localCountry [role=group][aria-label=Asia] input[value="JP"]',
+          )
+          .count(),
+        1,
+      );
+      await p.keyboard.press("Escape");
+      await click(".localCountry summary");
+      await p.locator('.localCountry input[value="FR"]').check();
+      await p.waitForURL((u) => u.searchParams.get("country") === "DE,FR");
+      await p.keyboard.press("Escape");
+      await map.scrollIntoViewIfNeeded();
+      const fitZoom = Number(await map.getAttribute("data-zoom"));
+      assert(fitZoom > 3 && fitZoom < 18);
+      await snap("europe-fit");
+      await map.hover();
+      await p.mouse.wheel(0, -120);
+      await p.waitForURL((u) => Number(u.searchParams.get("zoom")) > fitZoom);
+      await click(".localCountry summary");
+      await p.locator('.localCountry input[value="JP"]').check();
+      await p.waitForURL(
+        (u) =>
+          u.searchParams.get("country") === "DE,FR,JP" &&
+          !u.searchParams.has("zoom"),
+      );
+      await p.keyboard.press("Escape");
+      assert(Number(await map.getAttribute("data-zoom")) < fitZoom);
+      await p.goto(url + "online/?language=zz&price=free");
+      await click(".relax button");
+      await p.waitForURL((u) => u.search === "?price=free");
+      await p.waitForSelector(".eventCard");
+      await click(".eventCard");
+      await p.waitForSelector(".similar .eventCard");
       await p.goto(url + "events/?page=2&sort=latest");
       await p.waitForSelector('.pagination [aria-current="page"]');
       await snap("catalog");
+      const perPage = p.locator("select[name=perPage]");
+      assert.equal(await perPage.inputValue(), "24");
+      await perPage.selectOption("12");
+      await p.waitForURL(
+        (u) =>
+          u.searchParams.get("perPage") === "12" && !u.searchParams.has("page"),
+      );
+      assert.equal(await p.locator(".eventCard").count(), 12);
+      await click(".pagination button:nth-child(2)");
+      await p.waitForURL((u) => u.searchParams.get("page") === "2");
+      await p.reload();
+      await p.waitForSelector(".eventCard");
+      assert.equal(await perPage.inputValue(), "12");
+      await click("nav [data-view=online]");
+      await p.waitForSelector(".onlineBar");
+      assert.equal(await perPage.inputValue(), "12");
+      await click("nav [data-view=directory]");
+      await p.waitForSelector(".chips .org");
+      assert.equal(await p.locator(".chips .org").count(), 12);
+      await perPage.selectOption("48");
+      await p.waitForURL((u) => u.searchParams.get("perPage") === "48");
+      assert((await p.locator(".chips .org").count()) > 12);
       await p.goto(url + "events/2026/silvensa/");
       await snap("silvensa");
+      await p.goto(
+        url + "events/2027/03/15/behind-the-scenes-at-mensa-mexico-city/",
+      );
+      const cover = p.locator(".eventPage .cover");
+      await cover.waitFor();
+      for (const width of [1440, 390]) {
+        await p.setViewportSize({ width, height: 900 });
+        const style = await cover.evaluate((el) => [
+          getComputedStyle(el).backgroundImage,
+          getComputedStyle(el).backgroundSize,
+        ]);
+        assert.equal(style[0], 'url("' + url + 'activities/board-games.png")');
+        assert.equal(style[1], "cover");
+        await snap("mexico-" + width);
+      }
       assert.deepEqual(errors, []);
       console.log("OK");
     } catch (e) {

@@ -67,5 +67,5 @@ test("readable filters round-trip without legacy view or id parameters", () => {
   assert.equal(f.org, "DE");
   assert.deepEqual(publicQuery(f), q);
   assert.equal(redirectPath("//outside.test/"), "/");
-  assert.equal(redirectPath("/map?country=DE"), "/map?country=DE");
+  assert.equal(redirectPath("/in-person?country=DE"), "/in-person?country=DE");
 });

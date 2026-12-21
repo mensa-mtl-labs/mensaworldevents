@@ -14,7 +14,7 @@ export const routes: Record<string, string> = {
   home: "/",
   login: "/login",
   results: "/events",
-  map: "/map",
+  map: "/in-person",
   calendar: "/calendar",
   online: "/online",
   replays: "/online/replays",
@@ -215,6 +215,8 @@ const values: Record<string, Record<string, string>> = {
   hour: { 0: "night", 1: "morning", 2: "afternoon", 3: "evening" },
   tag: { Chess: "chess", Science: "science", Photo: "photo", Mensa: "mensa" },
 };
+export const pageSizes = [12, 24, 48, 96] as const;
+export const defaultPageSize = 24;
 const state: Record<string, RegExp> = {
   mode: /^(year|month|week|day|agenda)$/,
   projection: /^globe$/,
@@ -222,9 +224,7 @@ const state: Record<string, RegExp> = {
   zoom: /^\d{1,2}(\.\d+)?$/,
   lat: /^-?\d{1,2}(\.\d+)?$/,
   lng: /^-?\d{1,3}(\.\d+)?$/,
-  density: /^yes$/,
-  layer: /^online$/,
-  area: /^yes$/,
+
   collection: /^major-gatherings$/,
   sort: /^(date|latest)$/,
 };
@@ -237,7 +237,16 @@ export function parseQuery(query: Record<string, unknown>): Filters {
       Object.hasOwn(fields, key) ||
       (!Object.hasOwn(values, k) &&
         !Object.hasOwn(fields, k) &&
-        !["q", "from", "to", "country", "radius", "archive"].includes(k))
+        ![
+          "q",
+          "from",
+          "to",
+          "country",
+          "radius",
+          "archive",
+          "days",
+          "price",
+        ].includes(k))
     )
       continue;
     const table = Object.hasOwn(values, k) ? values[k] : undefined;
@@ -249,6 +258,8 @@ export function parseQuery(query: Record<string, unknown>): Filters {
       : value;
   }
   const result = parseFilters(raw);
+  if (pageSizes.some((size) => String(size) === query.perPage))
+    result.perPage = String(query.perPage);
   if (typeof query.page === "string" && /^[1-9]\d{0,3}$/.test(query.page))
     result.page = query.page;
   for (const [k, re] of Object.entries(state))
@@ -278,4 +289,23 @@ export function redirectPath(raw: unknown) {
     return "/";
   const page = resolvePage(raw.split("?")[0]);
   return ["missing", "login"].includes(page.view) ? "/" : raw;
+}
+export function onlineFilters(filters: Filters, replay: boolean): Filters {
+  const keys = [
+    "q",
+    "spoken",
+    "cat",
+    "price",
+    "org",
+    "tag",
+    "duration",
+    "sort",
+    "list",
+    "page",
+    "perPage",
+  ];
+  if (!replay) keys.push("days", "from", "to", "hour", "zone");
+  return Object.fromEntries(
+    Object.entries(filters).filter(([key]) => keys.includes(key)),
+  );
 }

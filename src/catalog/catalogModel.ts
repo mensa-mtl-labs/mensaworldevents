@@ -15,10 +15,13 @@ const zone = text.refine((value) => {
     return false;
   }
 }, "Unknown time zone");
-const localized = text.refine(
-  (s) => s.split("|").length === 4 && s.split("|").every((v) => v.trim()),
-  "Expected French, English, Chinese and Arabic",
-);
+const localized = z
+  .record(text, text)
+  .refine(
+    (values) => Object.keys(values).length > 0,
+    "Provide at least one translation",
+  );
+const photo = z.string().regex(/^[a-zA-Z0-9_-]+\.(jpg|png)$/);
 const placeSchema = z.object({
   code: z.string().regex(/^[A-Z]{2}$/),
   key: text,
@@ -29,7 +32,7 @@ const placeSchema = z.object({
   continent: z.int().min(0).max(5),
   zone,
   lang: text,
-  photo: z.int().nonnegative(),
+  photo,
   site: z.union([url, z.literal("")]),
 });
 const organizationSchema = z.object({
@@ -38,6 +41,10 @@ const organizationSchema = z.object({
   name: text.optional(),
   site: url.optional(),
   country: text.optional(),
+  featuredEventId: text.optional(),
+  channel: url.optional(),
+  about: localized.optional(),
+  registrationGuide: z.object({ instructions: localized, url }).optional(),
 });
 const programSchema = z
   .object({
@@ -80,6 +87,7 @@ const source = z.discriminatedUnion("kind", [
 const eventSchema = z.object({
   id: text,
   englishTitle: text,
+  price: z.enum(["free", "paid", "unknown"]).optional(),
   format: z.int().min(0).max(2),
   category: z.int().min(0).max(11),
   org: text,
@@ -98,10 +106,7 @@ const eventSchema = z.object({
   texts: z.record(text, z.object({ title: text, description: text })),
   original: text,
   langs: z.array(text),
-  photo: z.union([
-    z.int().min(0).max(12),
-    z.string().regex(/^[a-zA-Z0-9_-]+$/),
-  ]),
+  photo,
   registration: url.optional(),
   video: url.optional(),
   videoDate: instant,
@@ -146,6 +151,14 @@ export const catalogSchema = z
     const byId = new Map(data.events.map((e) => [e.id, e]));
     const editions = new Set<string>();
     data.organizations.forEach((o, i) => {
+      if (o.featuredEventId) {
+        const e = byId.get(o.featuredEventId);
+        if (!e || (e.org !== o.id && e.co !== o.id))
+          issue(
+            ["organizations", i, "featuredEventId"],
+            "Featured event must belong to this organization",
+          );
+      }
       if (
         o.kind === "national" ? !o.country || !cities.has(o.country) : !o.name
       )

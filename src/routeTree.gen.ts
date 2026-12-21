@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as InPersonRouteImport } from './routes/in-person'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as MapRouteImport } from './routes/map'
 import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
 import { Route as CountriesSlugRouteImport } from './routes/countries.$slug'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
@@ -32,14 +32,14 @@ const CalendarRoute = CalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InPersonRoute = InPersonRouteImport.update({
+  id: '/in-person',
+  path: '/in-person',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MapRoute = MapRouteImport.update({
-  id: '/map',
-  path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
@@ -86,8 +86,8 @@ const OrganizationsSlugRoute = OrganizationsSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/in-person': typeof InPersonRoute
   '/login': typeof LoginRoute
-  '/map': typeof MapRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/countries/$slug': typeof CountriesSlugRoute
   '/events/$': typeof EventsSplatRoute
@@ -100,8 +100,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/in-person': typeof InPersonRoute
   '/login': typeof LoginRoute
-  '/map': typeof MapRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/countries/$slug': typeof CountriesSlugRoute
   '/events/$': typeof EventsSplatRoute
@@ -115,8 +115,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/in-person': typeof InPersonRoute
   '/login': typeof LoginRoute
-  '/map': typeof MapRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/countries/$slug': typeof CountriesSlugRoute
   '/events/$': typeof EventsSplatRoute
@@ -131,8 +131,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/calendar'
+    | '/in-person'
     | '/login'
-    | '/map'
     | '/categories/$slug'
     | '/countries/$slug'
     | '/events/$'
@@ -145,8 +145,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/calendar'
+    | '/in-person'
     | '/login'
-    | '/map'
     | '/categories/$slug'
     | '/countries/$slug'
     | '/events/$'
@@ -159,8 +159,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/calendar'
+    | '/in-person'
     | '/login'
-    | '/map'
     | '/categories/$slug'
     | '/countries/$slug'
     | '/events/$'
@@ -174,8 +174,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CalendarRoute: typeof CalendarRoute
+  InPersonRoute: typeof InPersonRoute
   LoginRoute: typeof LoginRoute
-  MapRoute: typeof MapRoute
   CategoriesSlugRoute: typeof CategoriesSlugRoute
   CountriesSlugRoute: typeof CountriesSlugRoute
   EventsSplatRoute: typeof EventsSplatRoute
@@ -202,18 +202,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/in-person': {
+      id: '/in-person'
+      path: '/in-person'
+      fullPath: '/in-person'
+      preLoaderRoute: typeof InPersonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/map': {
-      id: '/map'
-      path: '/map'
-      fullPath: '/map'
-      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/categories/$slug': {
@@ -278,8 +278,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
+  InPersonRoute: InPersonRoute,
   LoginRoute: LoginRoute,
-  MapRoute: MapRoute,
   CategoriesSlugRoute: CategoriesSlugRoute,
   CountriesSlugRoute: CountriesSlugRoute,
   EventsSplatRoute: EventsSplatRoute,

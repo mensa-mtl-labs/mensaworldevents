@@ -99,7 +99,7 @@ export function Calendar({
       <small>
         {["●", "◉", "◐"][e.format]} {mode === 4 ? period(e, zone) : ""}{" "}
         {cellDate && startDay(e) < cellDate
-          ? t("Suite|Continued|续|متابعة")
+          ? t("continued")
           : e.allDay
             ? ""
             : date(e.start, zone, { hour: "2-digit", minute: "2-digit" })}
@@ -107,19 +107,13 @@ export function Calendar({
       {info(e).title} ·{" "}
       {e.locationKind === "country"
         ? country(e.place!.code)
-        : e.place?.city || "Online"}
+        : e.place?.city || t("online")}
     </button>
   );
   return (
     <>
       <div className="toolbar">
-        {[
-          "Année|Year|年|السنة",
-          "Mois|Month|月|الشهر",
-          "Semaine|Week|周|الأسبوع",
-          "Jour|Day|天|اليوم",
-          "Agenda|Agenda|日程|الأجندة",
-        ].map((s, i) => (
+        {["year", "month", "week", "day", "agenda"].map((s, i) => (
           <button
             key={i}
             aria-pressed={i === mode}
@@ -133,7 +127,7 @@ export function Calendar({
         ))}
       </div>
       <div className="toolbar">
-        <button aria-label="−" onClick={() => step(-1)}>
+        <button aria-label={t("previousPeriod")} onClick={() => step(-1)}>
           <ChevronLeft />
         </button>
         <b>
@@ -145,12 +139,12 @@ export function Calendar({
               : { month: "long", year: "numeric" },
           )}
         </b>
-        <button aria-label="+" onClick={() => step(1)}>
+        <button aria-label={t("nextPeriod")} onClick={() => step(1)}>
           <ChevronRight />
         </button>
         <input
           type="date"
-          aria-label="Date"
+          aria-label={t("date")}
           value={key(cursor)}
           onChange={(e) => e.target.value && go(Date.parse(e.target.value))}
         />
@@ -160,35 +154,23 @@ export function Calendar({
             go(today);
           }}
         >
-          {t("Aujourd’hui|Today|今天|اليوم")}
+          {t("calendarToday")}
         </button>
         {mode > 0 && mode < 4 && (
           <span>
             {start
               ? date(Date.parse(start), "UTC", { dateStyle: "medium" }) + " → …"
-              : t(
-                  "Sélectionnez deux dates pour filtrer|Pick two dates to filter|选择两个日期|اختر تاريخين",
-                )}
+              : t("pickTwoDatesToFilter")}
           </span>
         )}
-        {start && (
-          <button onClick={() => pick("")}>
-            {t("Annuler|Cancel|取消|إلغاء")}
-          </button>
-        )}
+        {start && <button onClick={() => pick("")}>{t("cancel")}</button>}
         {!start && (startDate || endDate) && (
           <button className="clearRange" onClick={() => range()}>
-            {t("Effacer la période|Clear dates|清除日期|مسح الفترة")}
+            {t("clearDates")}
           </button>
         )}
       </div>
-      {items.length === 0 && (
-        <p role="status">
-          {t(
-            "Aucun événement pour ces critères.|No matching events.|没有匹配的活动。|لا توجد نتائج.",
-          )}
-        </p>
-      )}
+      {items.length === 0 && <p role="status">{t("noMatchingEvents")}</p>}
       {mode === 0 ? (
         <div className="months">
           {Array.from({ length: 12 }, (_, m) => {

@@ -1,3 +1,9 @@
+import { MultiSelect } from "../components/MultiSelect";
+import { locales, translate } from "../i18n/messages";
+import { BrowseFilters } from "../components/BrowseFilters";
+import { suggestions } from "../catalog/discovery";
+import { resolveZone } from "../i18n/timeZones";
+import { TimeZoneSelect } from "../components/TimeZoneSelect";
 import { SearchBox } from "../components/SearchBox";
 import { statuses, bookings } from "../i18n/programLabels";
 import {
@@ -10,6 +16,7 @@ import {
 } from "react";
 import { Outlet, Link } from "@tanstack/react-router";
 import {
+  Building2,
   Sun,
   Moon,
   LogOut,
@@ -22,7 +29,6 @@ import {
   ArrowRight,
   ChevronRight,
   Monitor,
-  Globe2,
   Compass,
   Map as MapIcon,
   LayoutGrid,
@@ -31,13 +37,14 @@ import {
   Share2,
   Copy,
   ExternalLink,
-  ArrowUpRight,
   Play,
   Languages,
   ArrowLeft,
   Check,
 } from "lucide-react";
 import {
+  prices,
+  weekdays,
   places,
   cities,
   majorGatherings,
@@ -63,15 +70,12 @@ import {
   overlaps,
 } from "../navigation/paths";
 
-const nav = [
-  "Découvrir|Discover|探索|استكشف",
-  "Carte|Map|地图|الخريطة",
-  "Calendrier|Calendar|日历|التقويم",
-  formats[1],
-];
-const views = ["home", "map", "calendar", "online"];
-const icons = [Compass, MapIcon, CalendarDays, Monitor];
+const nav = ["discover", formats[1], "inPerson", "calendar", "organizations"];
+const views = ["home", "online", "map", "calendar", "directory"];
+const icons = [Compass, Monitor, MapIcon, CalendarDays, Building2];
 const keys = [
+  "price",
+  "days",
   "collection",
   "q",
   "from",
@@ -90,41 +94,13 @@ const keys = [
   "archive",
   "zone",
 ];
-const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zones = [
-  ...new Set([
-    systemZone,
-    "UTC",
-    ...Intl.supportedValuesOf("timeZone"),
-    ...cities.map((p) => p.zone),
-  ]),
-];
-
 const allOrg = Object.keys(organizations);
-const poster = (i: EventItem["photo"]) => {
-  if (typeof i === "string")
-    return {
-      backgroundImage:
-        "url(" + import.meta.env.BASE_URL + "activities/" + i + ".jpg)",
-      backgroundSize: "cover",
-      backgroundPosition: "center",
-    };
-  const n = i < 9 ? 3 : 2,
-    k = i < 9 ? i : i - 9;
-  return {
-    backgroundImage:
-      "url(" +
-      import.meta.env.BASE_URL +
-      (n === 3 ? "cities" : "places") +
-      ".png)",
-    backgroundPosition:
-      ((k % n) * 100) / (n - 1) +
-      "% " +
-      (Math.floor(k / n) * 100) / (n - 1) +
-      "%",
-    backgroundSize: n * 100 + 0.6 + "% auto",
-  };
-};
+const poster = (photo: EventItem["photo"]) => ({
+  backgroundImage:
+    "url(" + import.meta.env.BASE_URL + "activities/" + photo + ")",
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+});
 function Brand() {
   return (
     <span className="brand">
@@ -139,8 +115,8 @@ export default function Portal() {
   const [lang, setLang] = useState("en");
   const [theme, setTheme] = useState("");
   useEffect(() => {
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
+    document.documentElement.dir = locales[lang].direction;
+    document.documentElement.lang = locales[lang].tag;
     const color = matchMedia("(prefers-color-scheme: dark)");
     const sync = () =>
       (document.documentElement.dataset.theme =
@@ -155,22 +131,22 @@ export default function Portal() {
         languageMenu={
           <div className="prefs">
             <label>
-              <Globe2 />
+              <Languages aria-hidden="true" />
               <select
-                aria-label="Language"
+                aria-label={translate(lang, "language")}
                 value={lang}
                 onChange={(e) => setLang(e.target.value)}
               >
-                {languages.map((l, i) => (
+                {languages.map((l) => (
                   <option key={l} value={l}>
-                    {["FR", "EN", "中文", "العربية"][i]}
+                    {locales[l].name}
                   </option>
                 ))}
               </select>
             </label>
             <button
-              title={theme || "auto"}
-              aria-label="Theme"
+              title={translate(lang, theme || "auto")}
+              aria-label={translate(lang, "theme")}
               onClick={() =>
                 setTheme(
                   (
@@ -209,8 +185,12 @@ function Shell({ languageMenu }: { languageMenu: ReactNode }) {
 function useModel(languageMenu: ReactNode) {
   const { t, org, country, lang, info, date, period, language } = useText();
   const [session, signin] = useState(sessionStorage.getItem("demo") || "");
-  const { f, change, visit, page, path } = usePortalLocation(session);
+  const { f, change, visit, page, path, detailState } =
+    usePortalLocation(session);
   const { view } = page;
+  const isOnline = view === "online";
+  const browse =
+    isOnline || view === "map" || view === "results" || view === "calendar";
   const allowed = !!session === (view !== "login");
   const [panel, show] = useState(""),
     [copied, copy] = useState(false);
@@ -222,7 +202,7 @@ function useModel(languageMenu: ReactNode) {
     return () => clearInterval(handle);
   }, []);
 
-  const zone = f.zone && zones.includes(f.zone) ? f.zone : systemZone;
+  const zone = resolveZone(f.zone);
   const reset = Object.fromEntries(
     [...keys, "sort", "list", "page", "marker"].map((k) => [k, undefined]),
   );
@@ -232,7 +212,9 @@ function useModel(languageMenu: ReactNode) {
     show("");
     scroll();
   };
-  const active = keys.some((k) => f[k]) || !!gps;
+  const active =
+    keys.some((k) => f[k] && !(isOnline && k === "archive")) ||
+    (!isOnline && !!gps);
   const upcoming = events
     .filter((e) => e.end > now)
     .sort((a, b) => a.start - b.start);
@@ -250,12 +232,15 @@ function useModel(languageMenu: ReactNode) {
       ? events.filter((e) => visible(e, now)).sort((a, b) => a.start - b.start)
       : base;
   const criteria = { ...f, q: undefined };
-  const candidates = (f.collection ? majorGatherings(source) : source)
+  const catalogItems = (f.collection ? majorGatherings(source) : source)
+    .filter((e) => view !== "map" || e.format !== 1)
     .filter((e) => !page.period || overlaps(e, page.period))
     .filter(
       (e) => view !== "online" || f.archive === "replay" || e.format !== 0,
-    )
-    .filter((e) => matches(e, criteria, zone, gps));
+    );
+  const candidates = catalogItems.filter((e) =>
+    matches(e, criteria, zone, isOnline ? undefined : gps),
+  );
   const found = search.find(
     f.q ?? "",
     view === "directory" ? upcoming : candidates,
@@ -306,7 +291,7 @@ function useModel(languageMenu: ReactNode) {
   const clear = () => {
     loc(undefined);
     deny(false);
-    go(view, reset);
+    go(view, isOnline ? { ...reset, archive: f.archive } : reset);
   };
   const locate = () => {
     if (!navigator.geolocation) {
@@ -326,22 +311,19 @@ function useModel(languageMenu: ReactNode) {
     loc(undefined);
     go("home", reset);
   };
-  const viewTitle = (v: string) =>
-    t(nav[views.indexOf(v)] || "Résultats|Results|搜索结果|النتائج");
-  const testNotice = t(
-    "Démonstration · Données d’exemple|Demo · Sample data|演示 · 示例数据|عرض تجريبي · بيانات نموذجية",
-  );
+  const viewTitle = (v: string) => t(nav[views.indexOf(v)] || "results");
+  const testNotice = t("demoSampleData");
   const switcher = (
     <div className="switch">
       <button
-        aria-label="Grid"
+        aria-label={t("grid")}
         aria-pressed={!f.list}
         onClick={() => change({ list: undefined })}
       >
         <LayoutGrid />
       </button>
       <button
-        aria-label="List"
+        aria-label={t("list")}
         aria-pressed={!!f.list}
         onClick={() => change({ list: "yes" })}
       >
@@ -362,6 +344,9 @@ function useModel(languageMenu: ReactNode) {
               return (
                 <button
                   key={v}
+                  data-view={v}
+                  title={t(nav[i])}
+                  aria-label={t(nav[i])}
                   aria-pressed={view === v}
                   onClick={() =>
                     go(
@@ -375,7 +360,7 @@ function useModel(languageMenu: ReactNode) {
                   }
                 >
                   <Icon />
-                  {t(nav[i])}
+                  <span>{t(nav[i])}</span>
                 </button>
               );
             })}
@@ -384,9 +369,9 @@ function useModel(languageMenu: ReactNode) {
         <div className="tools">
           {session && (
             <button
-              aria-label={t("Recherche|Search|搜索|البحث")}
+              aria-label={t("search")}
               onClick={() => {
-                if (subpage || view === "directory") go("results", reset);
+                if (subpage || view === "directory") go("results");
                 requestAnimationFrame(() => {
                   const input =
                     document.querySelector<HTMLInputElement>(
@@ -403,7 +388,7 @@ function useModel(languageMenu: ReactNode) {
           {languageMenu}
           {session && (
             <button
-              aria-label={t("Déconnexion|Log out|退出|خروج")}
+              aria-label={t("logOut")}
               onClick={() => {
                 sessionStorage.removeItem("demo");
                 signin("");
@@ -425,13 +410,13 @@ function useModel(languageMenu: ReactNode) {
     const end = new Date(today);
     end.setUTCMonth(end.getUTCMonth() + 1, 0);
     const options: [string, number, number][] = [
-      ["Ce jour|Today|今天|اليوم", 0, 0],
-      ["Demain|Tomorrow|明天|غدًا", 1, 1],
-      ["Ce week-end|This weekend|本周末|نهاية الأسبوع", saturday, saturday + 1],
-      ["7 jours|7 days|7 天|٧ أيام", 0, 6],
-      ["30 jours|30 days|30 天|٣٠ يومًا", 0, 29],
+      ["today", 0, 0],
+      ["tomorrow", 1, 1],
+      ["thisWeekend", saturday, saturday + 1],
+      ["7Days", 0, 6],
+      ["30Days", 0, 29],
       [
-        "Ce mois|This month|本月|هذا الشهر",
+        "thisMonth",
         1 - new Date(today).getUTCDate(),
         (end.getTime() - today) / day,
       ],
@@ -472,22 +457,29 @@ function useModel(languageMenu: ReactNode) {
       return k === "country"
         ? country(v)
         : cities.find((p) => p.key === v)?.city || v;
-    if (k === "collection")
-      return t(
-        "Grands rassemblements|Major gatherings|大型聚会|اللقاءات الكبرى",
-      );
+    if (k === "collection") return t("majorGatherings");
+    if (k === "price") return t(prices[v as keyof typeof prices]);
+    if (k === "days")
+      return date(Date.UTC(2023, 0, 1 + weekdays.indexOf(v)), "UTC", {
+        weekday: "short",
+      });
     if (k === "spoken") return language.of(v) || v;
+    if (k === "tag") return v === "Mensa" ? v : t(v.toLowerCase());
     if (k === "org") return org(v);
     if (k === "duration") return v === "short" ? "< 24 h" : "≥ 24 h";
     if (k === "radius") return v + " km";
-    if (k === "archive")
-      return t(
-        v === "past"
-          ? "Passés|Past|过去|سابقة"
-          : "Replays|Replays|回放|تسجيلات",
-      );
+    if (k === "archive") return t(v === "past" ? "past" : "replays");
     return v;
   };
+  const zoneControl = (
+    <div className="filterChoice">
+      <span>{t("timeZone")}</span>
+      <TimeZoneSelect
+        value={zone}
+        onChange={(zone) => change({ zone }, true)}
+      />
+    </div>
+  );
   const choice = (
     key: string,
     label: string,
@@ -495,56 +487,57 @@ function useModel(languageMenu: ReactNode) {
     vals?: string[],
   ) => (
     <div className="filterChoice">
-      <label>
-        {t(label)}
-        <select
-          value={f[key] ?? ""}
-          onChange={(e) => {
-            if (key === "center") loc(undefined);
-            change({ [key]: e.target.value || undefined }, true);
-          }}
-        >
-          <option value="">
-            {key === "zone"
-              ? systemZone
-              : key === "archive"
-                ? t("À venir|Upcoming|即将举行|قريباً")
-                : t("Tous|All|全部|الكل")}
-          </option>
-          {f[key]?.includes(",") && <option value={f[key]}>{chip(key)}</option>}
-          {options.map((v, i) => (
-            <option key={i} value={vals ? vals[i] : String(i)}>
-              {t(v)}
+      {["country", "spoken", "format", "cat"].includes(key) ? (
+        <>
+          <span>{t(label)}</span>
+          <MultiSelect
+            name={key}
+            groupBy={
+              key === "country"
+                ? (code) =>
+                    t(
+                      continents[
+                        places.find((p) => p.code === code)!.continent
+                      ],
+                    )
+                : undefined
+            }
+            label={t(label)}
+            options={options
+              .map((v, i) => ({
+                label: t(v),
+                value: vals?.[i] ?? String(i),
+              }))
+              .sort((a, b) => a.label.localeCompare(b.label, lang))}
+            value={f[key]}
+            placeholder={key === "country" ? t("allCountries") : undefined}
+            onChange={(value) => {
+              if (key === "country") loc(undefined);
+              change({ [key]: value }, true);
+            }}
+          />
+        </>
+      ) : (
+        <label>
+          {t(label)}
+          <select
+            name={key}
+            value={f[key] ?? ""}
+            onChange={(e) => {
+              if (key === "center") loc(undefined);
+              change({ [key]: e.target.value || undefined }, true);
+            }}
+          >
+            <option value="">
+              {key === "archive" ? t("upcoming") : t("all")}
             </option>
-          ))}
-        </select>
-      </label>
-      {["country", "spoken", "format", "cat"].includes(key) && f[key] && (
-        <details data-filter={key}>
-          <summary>
-            {t("Sélection multiple|Select multiple|多选|تحديد متعدد")}
-          </summary>
-          {options.map((option, i) => {
-            const value = vals?.[i] ?? String(i);
-            const selected = f[key]!.split(",");
-            return (
-              <label key={value}>
-                <input
-                  type="checkbox"
-                  value={value}
-                  checked={selected.includes(value)}
-                  onChange={(ev) => {
-                    const next = ev.target.checked
-                      ? [...selected, value]
-                      : selected.filter((v) => v !== value);
-                    change({ [key]: next.join(",") || undefined }, true);
-                  }}
-                />
-                {t(option)}
-              </label>
-            );
-          })}
-        </details>
+            {options.map((v, i) => (
+              <option key={i} value={vals ? vals[i] : String(i)}>
+                {t(v)}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
     </div>
   );
@@ -552,6 +545,7 @@ function useModel(languageMenu: ReactNode) {
     <SearchBox
       value={f.q ?? ""}
       results={found}
+      online={isOnline}
       directory={view === "directory"}
       onChange={(q) => change({ q: q || undefined }, true)}
       onEvent={open}
@@ -571,7 +565,7 @@ function useModel(languageMenu: ReactNode) {
     <>
       {["from", "to"].map((k, i) => (
         <label key={k}>
-          {t(i ? "Au|Until|至|إلى" : "Du|From|从|من")}
+          {t(i ? "until" : "from")}
           <input
             type="date"
             value={f[k] || ""}
@@ -605,9 +599,7 @@ function useModel(languageMenu: ReactNode) {
               month: "short",
               year: "numeric",
             }).formatRange(Date.parse(f.from), Date.parse(f.to))
-          : f.from ||
-            f.to ||
-            t("Toutes les dates|Any date|所有日期|كل التواريخ")}
+          : f.from || f.to || t("anyDate")}
       </button>
       <button
         type="button"
@@ -616,10 +608,10 @@ function useModel(languageMenu: ReactNode) {
         onClick={() => togglePanel("filters")}
       >
         <SlidersHorizontal />
-        {t("Filtres|Filters|筛选|تصفية")}
+        {t("filters")}
       </button>
       <button className="primary">
-        {t("Rechercher|Search|搜索|بحث")}
+        {t("submitSearch")}
         <ArrowRight />
       </button>
     </form>
@@ -629,22 +621,21 @@ function useModel(languageMenu: ReactNode) {
       className="shareToggle"
       aria-expanded={panel === "share"}
       aria-controls="share"
-      aria-label={t("Partager|Share|分享|مشاركة")}
+      aria-label={t("share")}
       onClick={() => {
         copy(false);
         togglePanel("share");
       }}
     >
       <Share2 />
-      {t("Partager|Share|分享|مشاركة")}
+      {t("share")}
     </button>
   );
-  const card = (e: EventItem) => {
-    const tz = e.format === 1 ? zone : e.zone;
+  const renderCard = (e: EventItem, list: boolean) => {
+    const tz =
+      (browse && !e.video && !e.allDay) || e.format === 1 ? zone : e.zone;
     const Icon = e.video ? Play : [MapPin, Monitor, Radio][e.format];
-    const format = e.video
-      ? t("Replay|Replay|回放|إعادة")
-      : t(formats[e.format]);
+    const format = e.video ? t("replay") : t(formats[e.format]);
     const time = new Intl.DateTimeFormat(lang, {
       timeZone: tz,
       hour: "numeric",
@@ -660,12 +651,44 @@ function useModel(languageMenu: ReactNode) {
           ? time.formatRange(e.start, e.end)
           : range + " · " + time.format(e.start);
     const content = info(e);
+    const badges = (
+      <>
+        <em>{t(prices[e.price ?? "unknown"])}</em>
+        {e.org === "FB" && <em>{t("sampleTrip")}</em>}
+        {e.program && e.end > now && (
+          <em>
+            {t(
+              e.program.status === "confirmed"
+                ? bookings[e.program.booking]
+                : statuses[e.program.status],
+            )}
+          </em>
+        )}
+        {e.registration && e.end > now && <em>{t("registrationRequired")}</em>}
+      </>
+    );
+    const heading = (
+      <b
+        dir="auto"
+        lang={e.texts[lang] ? lang : e.texts.en ? "en" : e.original}
+      >
+        {content.title}
+      </b>
+    );
+    const spoken = (
+      <span>
+        <Languages />
+        {e.langs.length
+          ? e.langs.map((l) => language.of(l)).join(" · ")
+          : t("languagesToBeConfirmed")}
+      </span>
+    );
     return (
       <Link
         className="eventCard"
         key={e.id}
         to={eventPath(e) + "/"}
-        state={(prev) => ({ ...prev, portalReturn: true })}
+        state={(prev) => ({ ...prev, ...detailState })}
       >
         <div className="photo" style={poster(e.photo)}>
           <time
@@ -681,82 +704,114 @@ function useModel(languageMenu: ReactNode) {
           </span>
         </div>
         <div className="cardInfo">
-          <small>
-            <bdi>{org(e.org)}</bdi>
-            {e.org === "FB" && (
-              <em>{t("Voyage fictif|Sample trip|模拟行程|رحلة تجريبية")}</em>
-            )}
-            {e.program && e.end > now && (
-              <em>
-                {t(
-                  e.program.status === "confirmed"
-                    ? bookings[e.program.booking]
-                    : statuses[e.program.status],
+          {list ? (
+            <>
+              <div className="rowIdentity">
+                <small>
+                  <bdi>{org(e.org)}</bdi>
+                </small>
+                {heading}
+                <span className="rowFormat">
+                  <Icon />
+                  <span>
+                    {format}
+                    {e.format !== 1 && e.place && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <bdi>
+                          {e.locationKind !== "country" && e.place.city + ", "}
+                          {country(e.place.code)}
+                        </bdi>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </div>
+              <div className="rowSchedule">
+                <time dateTime={dateKey(e.start, tz).slice(0, 10)}>
+                  <CalendarDays />
+                  <bdi>{range}</bdi>
+                </time>
+                {!e.video && !e.allDay && (
+                  <span>
+                    <Clock3 />
+                    <bdi>
+                      {sameDay
+                        ? schedule
+                        : time.format(e.start) + " – " + time.format(e.end)}
+                      {!isOnline && e.format === 1
+                        ? " · " + tz.replaceAll("_", " ")
+                        : ""}
+                    </bdi>
+                  </span>
                 )}
-              </em>
-            )}
-            {e.registration && e.end > now && (
-              <em>
-                {t(
-                  "Sur inscription|Registration required|需报名|التسجيل مطلوب",
-                )}
-              </em>
-            )}
-          </small>
-          <b
-            dir="auto"
-            lang={e.texts[lang] ? lang : e.texts.en ? "en" : e.original}
-          >
-            {content.title}
-          </b>
-          <span className="rowFormat">
-            {format}
-            {sameDay && !e.video && " · " + range}
-          </span>
-          {e.format !== 1 && e.place && (
-            <span>
-              <MapPin />
-              <bdi>
-                {e.locationKind !== "country" && e.place.city + ", "}
-                {country(e.place.code)}
-              </bdi>
-            </span>
+              </div>
+              <div className="rowAccess">
+                {spoken}
+                <small>{badges}</small>
+              </div>
+            </>
+          ) : (
+            <>
+              <small>
+                <bdi>{org(e.org)}</bdi>
+                {badges}
+              </small>
+              {heading}
+              {e.format !== 1 && e.place && (
+                <span>
+                  <MapPin />
+                  <bdi>
+                    {e.locationKind !== "country" && e.place.city + ", "}
+                    {country(e.place.code)}
+                  </bdi>
+                </span>
+              )}
+
+              <span>
+                <Clock3 />
+                <bdi>
+                  {schedule}
+                  {!isOnline && e.format === 1 && !e.video
+                    ? " · " + tz.replaceAll("_", " ")
+                    : ""}
+                </bdi>
+              </span>
+
+              {spoken}
+            </>
           )}
-          <span>
-            <Clock3 />
-            <bdi>
-              {schedule}
-              {e.format === 1 && !e.video
-                ? " · " + tz.replaceAll("_", " ")
-                : ""}
-            </bdi>
-          </span>
-          <span>
-            <Languages />
-            {e.langs.length
-              ? e.langs.map((l) => language.of(l)).join(" · ")
-              : t(
-                  "Langues à confirmer|Languages to be confirmed|语言待确认|اللغات غير مؤكدة",
-                )}
-          </span>
         </div>
-        <ArrowUpRight className="cardArrow" />
       </Link>
     );
   };
+  const card = (e: EventItem) => renderCard(e, false);
   const cards = (data: EventItem[], list = !!f.list) => (
-    <div className={list ? "cards rows" : "cards"}>{data.map(card)}</div>
+    <div className={list ? "cards rows" : "cards"}>
+      {data.map((e) => renderCard(e, list))}
+    </div>
   );
+  const alternatives =
+    !items.length && (browse || view === "home")
+      ? suggestions(catalogItems, f, zone, isOnline ? undefined : gps)
+      : [];
+
   const empty = (
     <div className="empty">
-      <p>
-        {t(
-          "Aucun événement pour ces critères.|No matching events.|没有匹配的活动。|لا توجد نتائج.",
-        )}
-      </p>
-      <button className="primary" onClick={clear}>
-        {t("Réinitialiser|Reset|重置|إعادة الضبط")}
-      </button>
+      <p>{t("noMatchingEvents")}</p>
+      <div className="toolbar relax">
+        {alternatives.map(({ patch, active, count }) => (
+          <button key={active[0]} onClick={() => change(patch)}>
+            {t("remove")} {active.map((k) => chip(k)).join(" – ")} ({count})
+          </button>
+        ))}
+      </div>
+      {!browse && (
+        <button className="primary" onClick={clear}>
+          {t("reset")}
+        </button>
+      )}
     </div>
   );
   const directory = () => go("directory");
@@ -768,105 +823,99 @@ function useModel(languageMenu: ReactNode) {
   const filters = (
     <div id={panel} tabIndex={-1} className="filterPanel">
       <div className="sectionTitle">
-        <h2>
-          {t(
-            panel === "dates"
-              ? "Période|Date range|日期范围|الفترة"
-              : "Filtres|Filters|筛选|تصفية",
-          )}
-        </h2>
+        <h2>{t(panel === "dates" ? "dateRange" : "filters")}</h2>
         <button className="dismiss" onClick={() => show("")}>
           <X />
-          {t("Fermer|Close|关闭|إغلاق")}
+          {t("close")}
         </button>
       </div>
-      {quickDates()}
+      {!browse && quickDates()}
       <div className="fields">
-        {dates}
+        {!browse && dates}
         {panel === "filters" && (
           <>
-            {choice(
-              "country",
-              "Pays|Country|国家|البلد",
-              places.map((p) => country(p.code)),
-              places.map((p) => p.code),
+            {!isOnline && (
+              <>
+                {view !== "map" &&
+                  choice(
+                    "country",
+                    "country",
+                    places.map((p) => country(p.code)),
+                    places.map((p) => p.code),
+                  )}
+                {choice("continent", "continent", continents)}
+                {choice(
+                  "center",
+                  "near",
+                  cities.map((p) => p.city),
+                  cities.map((p) => p.key),
+                )}
+                {choice(
+                  "radius",
+                  "radius",
+                  ["10 km", "25 km", "50 km", "100 km", "250 km"],
+                  ["10", "25", "50", "100", "250"],
+                )}
+              </>
             )}
-            {choice("continent", "Continent|Continent|洲|القارة", continents)}
-            {choice(
-              "center",
-              "Autour de|Near|附近|بالقرب من",
-              cities.map((p) => p.city),
-              cities.map((p) => p.key),
-            )}
-            {choice(
-              "radius",
-              "Rayon|Radius|半径|نطاق",
-              ["10 km", "25 km", "50 km", "100 km", "250 km"],
-              ["10", "25", "50", "100", "250"],
-            )}
-            {choice("format", "Format|Format|形式|الصيغة", formats)}
-            {choice("cat", "Catégorie|Category|类别|الفئة", categories)}
-            {choice(
-              "org",
-              "Organisation|Organization|组织|المنظمة",
-              allOrg.map(org),
-              allOrg,
-            )}
-            {choice(
-              "spoken",
-              "Langue|Language|语言|اللغة",
-              [...new Set(events.flatMap((e) => e.langs))].map(
-                (l) => language.of(l) || l,
-              ),
-              [...new Set(events.flatMap((e) => e.langs))],
-            )}
+            {!isOnline && view !== "map" && choice("format", "format", formats)}
+            {!browse && choice("cat", "category", categories)}
+            {choice("org", "organization", allOrg.map(org), allOrg)}
+            {!browse &&
+              choice(
+                "spoken",
+                "language",
+                [...new Set(events.flatMap((e) => e.langs))].map(
+                  (l) => language.of(l) || l,
+                ),
+                [...new Set(events.flatMap((e) => e.langs))],
+              )}
             {choice(
               "tag",
-              "Tags|Tags|标签|وسوم",
-              ["Science", "Chess", "Photo", "Mensa"],
+              "tags",
+              ["science", "chess", "photo", "Mensa"],
               ["Science", "Chess", "Photo", "Mensa"],
             )}
             {choice(
               "duration",
-              "Durée|Duration|时长|المدة",
+              "duration",
               ["< 24 h", "≥ 24 h"],
               ["short", "long"],
             )}
-            {choice("hour", "Créneau|Time slot|时段|الوقت", [
-              "00–06",
-              "06–12",
-              "12–18",
-              "18–24",
-            ])}
-            {choice("zone", "Fuseau|Time zone|时区|منطقة زمنية", zones, zones)}
-            {choice(
-              "archive",
-              "Archives|Archive|档案|الأرشيف",
-              ["Passés|Past|过去|سابقة", "Replays|Replays|回放|تسجيلات"],
-              ["past", "replay"],
+            {!browse && (
+              <>
+                {choice("hour", "timeSlot", [
+                  "00–06",
+                  "06–12",
+                  "12–18",
+                  "18–24",
+                ])}
+                {zoneControl}
+              </>
             )}
-            <button onClick={locate}>
-              <MapPin />
-              {gps ? "✓ " : ""}
-              {t("Ma position|Near me|我的位置|موقعي")}
-            </button>
+            {!isOnline && (
+              <>
+                {choice(
+                  "archive",
+                  "archive",
+                  ["past", "replays"],
+                  ["past", "replay"],
+                )}
+                <button onClick={locate}>
+                  <MapPin />
+                  {gps ? "✓ " : ""}
+                  {t("nearMe")}
+                </button>
+              </>
+            )}
           </>
         )}
       </div>
-      {denied && (
-        <p>
-          {t(
-            "Position indisponible. Choisissez une ville.|Location unavailable. Choose a city.|无法定位，请选城市。|اختر مدينة يدويًا.",
-          )}
-        </p>
-      )}
+      {!isOnline && denied && <p>{t("locationUnavailableChooseACity")}</p>}
       <div className="toolbar">
-        <button onClick={clear}>
-          {t("Réinitialiser|Reset|重置|إعادة الضبط")}
-        </button>
+        <button onClick={clear}>{t("reset")}</button>
         <button className="primary" onClick={apply}>
-          {t("Voir les résultats|Show results|查看结果|عرض النتائج")} (
-          {results.length})
+          {t("showResults")} ({results.length})
         </button>
       </div>
     </div>
@@ -877,10 +926,11 @@ function useModel(languageMenu: ReactNode) {
       className="org"
       key={id}
       to={"/organizations/" + organizations[id] + "/"}
-      state={(prev) => ({ ...prev, portalReturn: true })}
+      state={(prev) => ({ ...prev, ...detailState })}
     >
       <span>{id}</span>
-      {org(id)} · {forOrg(id).length}
+      {org(id)}
+      {view === "directory" && " · " + forOrg(id).length}
       <ChevronRight />
     </Link>
   );
@@ -915,7 +965,7 @@ function useModel(languageMenu: ReactNode) {
           }}
         >
           {copied ? <Check /> : <Copy />}
-          {t("Copier|Copy|复制|نسخ")}
+          {t("copy")}
         </button>
         {link("https://wa.me/?text=" + encodeURIComponent(idLink), "WhatsApp")}
         {link(
@@ -923,24 +973,6 @@ function useModel(languageMenu: ReactNode) {
           "Telegram",
         )}
       </div>
-    </div>
-  );
-  const tabs = (
-    <div className="toolbar">
-      <button
-        aria-pressed={f.archive !== "replay"}
-        onClick={() => change({ archive: undefined })}
-      >
-        {f.archive === "past"
-          ? t("Passés|Past|过去|سابقة")
-          : t("À venir|Upcoming|即将举行|قريباً")}
-      </button>
-      <button
-        aria-pressed={f.archive === "replay"}
-        onClick={() => change({ archive: "replay" })}
-      >
-        {t("Replays|Replays|回放|تسجيلات")}
-      </button>
     </div>
   );
   const dir = view === "directory";
@@ -968,13 +1000,13 @@ function useModel(languageMenu: ReactNode) {
           ? t(categories[Number(page.cat)])
           : archiveTitle ||
             (dir
-              ? t("Annuaire|Directory|目录|الدليل")
+              ? t("directory")
               : view === "login"
-                ? t("Connexion|Sign in|登录|دخول")
+                ? t("signIn")
                 : view === "results"
-                  ? t("Événements|Events|活动|الفعاليات")
+                  ? t("events")
                   : path === routes.replays
-                    ? t("Replays|Replays|回放|تسجيلات")
+                    ? t("replays")
                     : viewTitle(view));
   useEffect(() => {
     document.title = title + " · Mensa World Events";
@@ -984,7 +1016,7 @@ function useModel(languageMenu: ReactNode) {
       <div className="breadcrumbs">
         <Link to="/">{viewTitle("home")}</Link>
         <span>›</span>
-        <Link to="/events/">{t("Événements|Events|活动|الفعاليات")}</Link>
+        <Link to="/events/">{t("events")}</Link>
         {crumbLabels.map((label, i) => (
           <span key={i}>
             ›{" "}
@@ -1007,15 +1039,33 @@ function useModel(languageMenu: ReactNode) {
     <main className="wrap subpage">
       <button className="backLink" onClick={back}>
         <ArrowLeft />
-        {t("Retour|Back|返回|رجوع")}
+        {t("back")}
       </button>
       {breadcrumbs}
       {children ?? (
         <h1 className="pageTitle" tabIndex={-1}>
-          {t("Page indisponible|Page unavailable|页面不可用|الصفحة غير متاحة")}
+          {t("pageUnavailable")}
         </h1>
       )}
     </main>
+  );
+  const extraKeys = keys.filter(
+    (k) =>
+      f[k] &&
+      (!browse ||
+        ![
+          "cat",
+          "days",
+          "price",
+          "hour",
+          "spoken",
+          "from",
+          "to",
+          "zone",
+          "q",
+          ...(isOnline ? ["archive"] : []),
+          ...(view === "map" ? ["country"] : []),
+        ].includes(k)),
   );
   const layout = (children: ReactNode) => (
     <>
@@ -1027,13 +1077,10 @@ function useModel(languageMenu: ReactNode) {
             </div>
             <div className="overline">
               <i />
-              {t(
-                "Agenda international|International calendar|国际日历|التقويم الدولي",
-              )}
+              {t("internationalCalendar")}
             </div>
             <h1>
-              {t("Mensa autour|Mensa around|探索门萨|منسا حول")}{" "}
-              <em>{t("du monde|the world|世界|العالم")}</em>
+              {t("mensaAround")} <em>{t("theWorld")}</em>
             </h1>
             {searchBar}
           </div>
@@ -1044,80 +1091,75 @@ function useModel(languageMenu: ReactNode) {
         {view !== "home" && (
           <>
             <div className="sectionTitle">
-              <h2>{title}</h2>
+              <h2>{isOnline ? t("onlineEvents") : title}</h2>
               {!dir && shareButton}
             </div>
-            {dir ? query : searchBar}
+            {browse ? <BrowseFilters /> : dir ? query : searchBar}
           </>
         )}
         {(panel === "filters" || panel === "dates") && filters}
         {!subpage && panel === "share" && share}
-        {denied && panel !== "filters" && (
-          <p role="status">
-            {t(
-              "Choisissez une ville manuellement|Choose a city manually|请选择城市|اختر مدينة",
-            )}
-          </p>
+        {!isOnline && denied && panel !== "filters" && (
+          <p role="status">{t("chooseACityManually")}</p>
         )}
-        {active && !dir && (
-          <div className="toolbar">
-            <button onClick={clear}>
-              <X />
-              {t("Effacer|Clear|清除|مسح")}
-            </button>
-            {keys
-              .filter((k) => f[k])
-              .map((k) => (
+        {active &&
+          !dir &&
+          (!browse || extraKeys.length > 0 || (!isOnline && gps)) && (
+            <div className="toolbar">
+              {!browse && (
+                <button onClick={clear}>
+                  <X />
+                  {t("clear")}
+                </button>
+              )}
+              {extraKeys.map((k) => (
                 <button key={k} onClick={() => change({ [k]: undefined })}>
                   {chip(k)} <X />
                 </button>
               ))}
-            {gps && (
-              <button onClick={() => loc(undefined)}>
-                GPS <X />
-              </button>
-            )}
-          </div>
-        )}
+              {!isOnline && gps && (
+                <button onClick={() => loc(undefined)}>
+                  GPS <X />
+                </button>
+              )}
+            </div>
+          )}
         {children}
       </main>
     </>
   );
-  const listing = (children: ReactNode) => (
+  const listing = (children: ReactNode, sizePicker?: ReactNode) => (
     <>
       <div className="sectionTitle">
-        {view === "online" && tabs}
-        <strong>
-          {results.length} {t("événements|events|个活动|فعاليات")}
-        </strong>
-        {view !== "map" && view !== "calendar" && (
+        <div className="resultCount">
+          <strong>
+            {results.length} {t("eventCountLabel")}
+          </strong>
+          {browse && active && (
+            <button className="resetOnline" onClick={clear}>
+              <X />
+              {t("reset")}
+            </button>
+          )}
+        </div>
+        {view !== "calendar" && (
           <div className="catalogTools">
             <select
-              aria-label={t("Trier|Sort|排序|ترتيب")}
+              aria-label={t("sort")}
               value={f.sort || ""}
               onChange={(e) => change({ sort: e.target.value || undefined })}
             >
-              <option value="">
-                {t(
-                  f.q
-                    ? "Pertinence|Relevance|相关度|الصلة"
-                    : "Tri par défaut|Default order|默认排序|الترتيب الافتراضي",
-                )}
-              </option>
-              <option value="date">
-                {t("Du plus ancien|Earliest first|最早优先|الأقدم أولاً")}
-              </option>
-              <option value="latest">
-                {t("Du plus récent|Latest first|最新优先|الأحدث أولاً")}
-              </option>
+              <option value="">{t(f.q ? "relevance" : "defaultOrder")}</option>
+              <option value="date">{t("earliestFirst")}</option>
+              <option value="latest">{t("latestFirst")}</option>
             </select>
+            {sizePicker}
             {switcher}
           </div>
         )}
         {view === "home" && shareButton}
       </div>
-      {view === "calendar" &&
-        choice("zone", "Fuseau|Time zone|时区|منطقة زمنية", zones, zones)}
+      {view === "calendar" && !results.length && empty}
       {!results.length && view !== "calendar" ? empty : children}
     </>
   );
@@ -1125,7 +1167,7 @@ function useModel(languageMenu: ReactNode) {
     <footer className="wrap">
       <Brand />
       <span>{testNotice}</span>
-      <button onClick={directory}>{t("Annuaire|Directory|目录|الدليل")}</button>
+      <button onClick={directory}>{t("directory")}</button>
     </footer>
   );
   return {
@@ -1136,6 +1178,16 @@ function useModel(languageMenu: ReactNode) {
     testNotice,
     signin,
     layout,
+    query,
+    dates,
+    clear,
+    chip,
+    togglePanel,
+    quickDates,
+    choice,
+    detailState,
+    clearLocation: () => loc(undefined),
+    browseCatalog: catalogItems,
     subpageContent,
     event,
     organization,

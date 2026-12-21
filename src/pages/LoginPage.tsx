@@ -16,19 +16,12 @@ export function LoginPage() {
           <Globe />
           <div className="overline">
             <i />
-            {t(
-              "Communauté internationale|International community|国际社区|المجتمع الدولي",
-            )}
+            {t("internationalCommunity")}
           </div>
           <h1>
-            {t("Mensa autour|Mensa around|探索门萨|منسا حول")}{" "}
-            <em>{t("du monde|the world|世界|العالم")}</em>
+            {t("mensaAround")} <em>{t("theWorld")}</em>
           </h1>
-          <p>
-            {t(
-              "Des rencontres près de chez vous, à l’étranger et en ligne.|Meet members near you, abroad and online.|与身边、海外及线上的会员相聚。|تعرّف على الأعضاء محليًا وحول العالم وعبر الإنترنت.",
-            )}
-          </p>
+          <p>{t("signInIntro")}</p>
         </div>
         <form
           className="loginBox"
@@ -44,9 +37,9 @@ export function LoginPage() {
           }}
         >
           <LockKeyhole />
-          <h2>{t("Accès membres|Member sign in|会员登录|دخول الأعضاء")}</h2>
+          <h2>{t("memberSignIn")}</h2>
           <label>
-            {t("Identifiant|Username|用户名|اسم المستخدم")}
+            {t("username")}
             <input
               name="member"
               defaultValue="demo"
@@ -55,7 +48,7 @@ export function LoginPage() {
             />
           </label>
           <label>
-            {t("Mot de passe|Password|密码|كلمة المرور")}
+            {t("password")}
             <input
               name="pass"
               type="password"
@@ -64,27 +57,17 @@ export function LoginPage() {
               required
             />
           </label>
-          {error && (
-            <p role="alert">
-              {t(
-                "Compte de démo incorrect|Invalid demo account|演示账号错误|بيانات غير صحيحة",
-              )}
-            </p>
-          )}
+          {error && <p role="alert">{t("invalidDemoAccount")}</p>}
           <button className="primary">
-            {t("Entrer dans le portail|Enter portal|进入|دخول")}
+            {t("enterPortal")}
             <ArrowRight />
           </button>
           <small>{testNotice}</small>
           <p>
-            {t("Comptes publics|Public accounts|公共账号|حسابات عامة")}{" "}
-            <bdi>demo / membre / guest</bdi> · <bdi>world</bdi>
+            {t("publicAccounts")} <bdi>demo / membre / guest</bdi> ·{" "}
+            <bdi>world</bdi>
           </p>
-          <p>
-            {t(
-              "Connexion simulée. Ne saisissez aucun mot de passe réel.|Simulated sign-in. Never enter a real password.|模拟登录，请勿输入真实密码。|دخول تجريبي. لا تستخدم كلمة مرور حقيقية.",
-            )}
-          </p>
+          <p>{t("demoSignInWarning")}</p>
         </form>
       </main>
     </>

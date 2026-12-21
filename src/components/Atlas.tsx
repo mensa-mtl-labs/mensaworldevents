@@ -1,32 +1,25 @@
-import { useState, useRef, useMemo, type ReactNode } from "react";
+import { codes } from "../catalog/countryCodes";
+import { useEffect, useState, useRef, useMemo, type ReactNode } from "react";
+import { geoPath, geoOrthographic, geoGraticule10, geoCircle } from "d3-geo";
 import {
-  geoNaturalEarth1,
-  geoPath,
-  geoOrthographic,
-  geoGraticule10,
-  geoCircle,
-} from "d3-geo";
-import { feature } from "topojson-client";
-import atlas from "world-atlas/countries-110m.json";
+  countryViewport,
+  flatProjection,
+  globeProjection,
+  earth,
+} from "../catalog/mapFit";
 import {
   Plus,
   Minus,
   Globe2,
-  Maximize,
-  Layers,
   Map as MapIcon,
   MapPin,
-  LocateFixed,
   Radio,
   X,
 } from "lucide-react";
 import { type Filters, type EventItem } from "../catalog/catalog";
 import { useText } from "../i18n/useText";
-// JSON imports widen the discriminants of the bundled TopoJSON geometry.
-const topology = atlas as unknown as Parameters<typeof feature>[0];
-const earth = feature(topology, topology.objects.countries);
 const grid = geoGraticule10();
-const sphere = { type: "Sphere" } as const;
+
 const pins = [
   [14, 50],
   [136, 35],
@@ -100,7 +93,7 @@ type Props = {
 
   state?: Filters;
   update?: (patch: Filters) => void;
-  locate?: () => void;
+  fallback?: ReactNode;
   center?: { x: number; y: number };
   radius?: number;
 } & (
@@ -116,7 +109,7 @@ export function Atlas({
   renderEvents,
   showOnline,
   mini,
-  locate,
+  fallback,
   center,
   radius,
   state = {},
@@ -125,22 +118,29 @@ export function Atlas({
   const { t } = useText();
   const [preview, setPreview] = useState<[number, number]>();
   const [miniZoom, setMiniZoom] = useState(3);
-  const globe = state.projection === "globe",
-    heat = state.density === "yes",
-    virtual = state.layer === "online",
-    area = state.area === "yes";
+  const frame = useRef<HTMLDivElement>(null);
+  const fit = useMemo(
+    () =>
+      countryViewport(
+        mini ? "" : (state.country ?? ""),
+        state.projection === "globe",
+      ),
+    [state.country, state.projection, mini],
+  );
+  const globe =
+    fit.globe ||
+    (state.projection === "globe" && (!!state.zoom || !!state.lng));
   const selected = state.marker || "";
   const select = (key: string) => update({ marker: key || undefined });
-  const remoteOnly = items.every((e) => e.format === 1),
-    showRemote = virtual || remoteOnly;
+
   const zoom = mini
     ? miniZoom
-    : Math.min(18, Math.max(1, Number(state.zoom || 1)));
+    : Math.min(48, Math.max(1, Number(state.zoom ?? fit.zoom)));
   const [lng, lat] = preview || [
-    Math.max(-180, Math.min(180, Number(state.lng || 0))),
-    Math.max(-90, Math.min(90, Number(state.lat || (globe ? 17 : 0)))),
+    Math.max(-180, Math.min(180, Number(state.lng ?? fit.lng))),
+    Math.max(-90, Math.min(90, Number(state.lat ?? fit.lat))),
   ];
-  const rotation = -lng;
+
   const selection = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const clearSelection = () => {
@@ -163,34 +163,32 @@ export function Atlas({
       if (!section) return;
       section.focus({ preventScroll: true });
       const top = section.getBoundingClientRect().top;
-      const scrollBox =
-        document.fullscreenElement === box.current ? box.current : window;
+
       const space = window.innerHeight - top;
       if (space < 320)
-        scrollBox?.scrollBy({
+        window.scrollBy({
           top: Math.min(360, window.innerHeight * 0.55) - space,
         });
     });
   }
-  const drag = useRef<number[]>([]),
-    box = useRef<HTMLDivElement>(null);
-  const projection = globe
-    ? geoOrthographic()
-        .rotate([rotation, -lat])
-        .scale(211)
-        .translate([400, 225])
-    : geoNaturalEarth1().fitExtent(
-        [
-          [8, 10],
-          [792, 440],
-        ],
-        sphere,
-      );
+  const drag = useRef<number[]>([]);
+  const projection = useMemo(
+    () => (globe ? globeProjection(lng, lat) : flatProjection(fit.lng)),
+    [globe, lng, lat, fit.lng],
+  );
   const draw = geoPath(projection);
   const outlines = useMemo(
     () => ({ world: draw(earth) || "", grid: draw(grid) || "" }),
-    [rotation, globe, globe ? lat : 0],
+    [projection],
   );
+  const highlighted = useMemo(() => {
+    if (!state.country || earth.type !== "FeatureCollection") return "";
+    const countries = state.country.split(",");
+    return earth.features
+      .filter((shape) => countries.includes(codes[Number(shape.id)]))
+      .map((shape) => draw(shape))
+      .join(" ");
+  }, [projection, state.country]);
   const pos = (e: EventItem) => projection([e.place!.x, e.place!.y])!;
   const origin = mini && items[0]?.place ? pos(items[0]) : [400, 225];
   const focus = projection([lng, lat])!;
@@ -214,24 +212,43 @@ export function Atlas({
     if (
       !e.place ||
       e.locationKind === "country" ||
-      (!showRemote && e.format === 1) ||
-      !onFace(e) ||
-      (area && !inView(e))
+      e.format === 1 ||
+      !inView(e)
     )
       return;
     const key = e.place.key;
     groups.set(key, [...(groups.get(key) || []), e]);
   });
   function scale(delta: number) {
-    const z = Math.max(1, Math.min(18, zoom * delta));
+    const z = Math.max(1, Math.min(48, zoom * delta));
     if (mini) setMiniZoom(z);
     else
       update({
-        zoom: z === 1 ? undefined : String(+z.toFixed(5)),
+        projection: globe ? "globe" : undefined,
+        zoom: z === 1 && !state.country ? undefined : String(+z.toFixed(5)),
         marker: undefined,
-        ...(z === 1 ? { lat: undefined, lng: undefined } : {}),
+        ...(z === 1 && !state.country
+          ? { lat: undefined, lng: undefined }
+          : {}),
       });
   }
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || mini) return;
+    function wheel(e: WheelEvent) {
+      if (
+        e.ctrlKey ||
+        !e.deltaY ||
+        (zoom <= 1 && e.deltaY > 0) ||
+        (zoom >= 48 && e.deltaY < 0)
+      )
+        return;
+      e.preventDefault();
+      scale(Math.exp(-Math.sign(e.deltaY) * 0.18));
+    }
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [zoom, mini, update, state.country]);
   const clusters: EventItem[][] = [];
   for (const entries of groups.values()) {
     const [x, y] = coords(entries[0]);
@@ -247,43 +264,23 @@ export function Atlas({
   const cities = (g: EventItem[]) =>
     [...new Set(g.map((e) => e.place!.city))].join(", ");
   const group = clusters.find((g) => pinKey(g) === selected);
-  const online = items.filter((e) => e.format !== 0);
+
   return (
-    <div ref={box} className={mini ? "mini" : "atlas"}>
+    <div className={mini ? "mini" : "atlas"}>
       {!mini && (
         <div className="toolbar">
           <button
-            aria-pressed={showRemote}
-            disabled={remoteOnly}
-            onClick={() => {
-              update({
-                layer: virtual ? undefined : "online",
-                marker: undefined,
-              });
-            }}
-          >
-            <Layers />
-            {t("Couche en ligne|Online layer|线上图层|طبقة الإنترنت")}
-          </button>
-          <button
-            aria-pressed={area}
-            onClick={() => update({ area: area ? undefined : "yes" })}
-          >
-            {t("Zone visible|Visible area|当前区域|النطاق المرئي")}
-          </button>
-          <button
-            aria-pressed={heat}
-            onClick={() => update({ density: heat ? undefined : "yes" })}
-          >
-            {t("Densité|Density|密度|الكثافة")}
-          </button>
-          <button
-            aria-label="Globe"
+            aria-label={t(globe ? "flatMap" : "globe")}
             onClick={() => {
               update({
                 marker: undefined,
                 projection: globe ? undefined : "globe",
-                zoom: undefined,
+                zoom:
+                  !globe &&
+                  state.country &&
+                  !countryViewport(state.country, true).globe
+                    ? "1"
+                    : undefined,
                 lat: undefined,
                 lng: undefined,
               });
@@ -291,25 +288,30 @@ export function Atlas({
           >
             {globe ? <MapIcon /> : <Globe2 />}
           </button>
-          <button
-            aria-label={t("Ma position|My position|我的位置|موقعي")}
-            onClick={locate}
-          >
-            <LocateFixed />
-          </button>
-          <button
-            aria-label={t("Plein écran|Full screen|全屏|ملء الشاشة")}
-            onClick={() =>
-              document.fullscreenElement
-                ? document.exitFullscreen()
-                : box.current?.requestFullscreen?.()
-            }
-          >
-            <Maximize />
-          </button>
+
+          {state.country && (
+            <button
+              onClick={() =>
+                update({
+                  zoom: undefined,
+                  lat: undefined,
+                  lng: undefined,
+                  marker: undefined,
+                })
+              }
+            >
+              {t("fitCountries")}
+            </button>
+          )}
         </div>
       )}
-      <div className="mapframe">
+      <div
+        ref={frame}
+        className="mapframe"
+        data-zoom={zoom}
+        data-lng={lng}
+        data-lat={lat}
+      >
         <svg
           viewBox="0 0 800 450"
           className="earth"
@@ -336,6 +338,7 @@ export function Atlas({
           onLostPointerCapture={() => {
             if (preview) {
               update({
+                projection: globe ? "globe" : undefined,
                 lng: String(+preview[0].toFixed(5)),
                 lat: String(+preview[1].toFixed(5)),
               });
@@ -357,6 +360,15 @@ export function Atlas({
               stroke="var(--bg)"
               strokeWidth={0.6 / zoom}
             />
+            {highlighted && (
+              <path
+                d={highlighted}
+                stroke="var(--brand)"
+                strokeWidth={1.4 / zoom}
+                fill="var(--brand)"
+                fillOpacity=".16"
+              />
+            )}
             {center && radius && (
               <path
                 d={
@@ -380,56 +392,45 @@ export function Atlas({
           return (
             <button
               key={key}
-              className={
-                "pin " +
-                (g.some((e) => e.format === 1) ? "remote " : "") +
-                (heat ? "heat " : "") +
-                (key === selected ? "chosen" : "")
-              }
+              className={key === selected ? "pin chosen" : "pin"}
               aria-label={cities(g) + " " + g.length}
               aria-pressed={mini ? undefined : selected === key}
               style={{
                 left: x / 8 + "%",
                 top: y / 4.5 + "%",
-                background: heat
-                  ? ""
-                  : g[0].format === 1
-                    ? "#afbcff"
-                    : g.length > 1
-                      ? ""
-                      : `hsl(${g[0].category * 30} 75% 73%)`,
+                background:
+                  g.length > 1 ? "" : `hsl(${g[0].category * 30} 75% 73%)`,
               }}
               onClick={(ev) => choosePin(ev.currentTarget, key)}
             >
-              {heat ? (
-                g.length
-              ) : g.length > 1 ? (
-                g.length
-              ) : g[0].format === 1 ? (
-                <Radio />
-              ) : (
-                <MapPin />
-              )}
+              {g.length > 1 ? g.length : <MapPin />}
             </button>
           );
         })}
         <div className="zoom">
-          <button aria-label="Zoom +" onClick={() => scale(1.7)}>
+          <button
+            aria-label={t("zoomIn")}
+            disabled={zoom >= 48}
+            onClick={() => scale(1.7)}
+          >
             <Plus />
           </button>
-          <button aria-label="Zoom −" onClick={() => scale(1 / 1.7)}>
+          <button
+            aria-label={t("zoomOut")}
+            disabled={zoom <= 1}
+            onClick={() => scale(1 / 1.7)}
+          >
             <Minus />
           </button>
         </div>
-        {!mini && online.length > 0 && (
+        {!mini && (
           <button className="floating" onClick={showOnline}>
             <Radio />
-            {online.length} {t("en ligne|online|在线|عبر الإنترنت")} ·{" "}
-            {online.filter((e) => !e.place).length}{" "}
-            {t("sans lieu|unlocated|无地点|بلا موقع")}
+            {t("online")}
           </button>
         )}
       </div>
+      {!mini && !group && fallback}
       {!mini && group && (
         <section
           className="pinEvents"
@@ -446,7 +447,7 @@ export function Atlas({
             </h2>
             <button className="dismiss" onClick={clearSelection}>
               <X />
-              {t("Fermer|Close|关闭|إغلاق")}
+              {t("close")}
             </button>
           </div>
           {renderEvents(group)}

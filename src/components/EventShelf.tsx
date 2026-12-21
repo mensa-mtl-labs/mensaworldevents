@@ -11,7 +11,7 @@ export function EventShelf({
   seeAll: () => void;
   children: ReactElement[];
 }) {
-  const { t, lang } = useText();
+  const { t, lang, rtl } = useText();
   const id = useId();
   const track = useRef<HTMLDivElement>(null);
   const [previous, setPrevious] = useState(false);
@@ -38,7 +38,7 @@ export function EventShelf({
   function move(direction: number) {
     const row = track.current!;
     const step = row.clientWidth + parseFloat(getComputedStyle(row).columnGap);
-    row.scrollBy({ left: direction * step * (lang === "ar" ? -1 : 1) });
+    row.scrollBy({ left: direction * step * (rtl ? -1 : 1) });
   }
 
   return (
@@ -46,9 +46,7 @@ export function EventShelf({
       <div className="sectionTitle">
         <h2 id={id}>{title}</h2>
         <div className="shelfActions">
-          <button onClick={seeAll}>
-            {t("Tout voir|See all|查看全部|عرض الكل")}
-          </button>
+          <button onClick={seeAll}>{t("seeAll")}</button>
           {(previous || next) && (
             <>
               <button
@@ -56,13 +54,7 @@ export function EventShelf({
                 disabled={!previous}
                 onClick={() => move(-1)}
                 aria-controls={id + "-events"}
-                aria-label={
-                  t(
-                    "Événements précédents|Previous events|上一组活动|الفعاليات السابقة",
-                  ) +
-                  " · " +
-                  title
-                }
+                aria-label={t("previousEvents") + " · " + title}
               >
                 <ChevronLeft />
               </button>
@@ -71,13 +63,7 @@ export function EventShelf({
                 disabled={!next}
                 onClick={() => move(1)}
                 aria-controls={id + "-events"}
-                aria-label={
-                  t(
-                    "Événements suivants|Next events|下一组活动|الفعاليات التالية",
-                  ) +
-                  " · " +
-                  title
-                }
+                aria-label={t("nextEvents") + " · " + title}
               >
                 <ChevronRight />
               </button>

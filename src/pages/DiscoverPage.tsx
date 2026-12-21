@@ -34,20 +34,18 @@ export function DiscoverPage() {
   const explore = (
     <section>
       <div className="sectionTitle">
-        <h2>
-          {t("Explorer le monde|Explore the world|探索世界|استكشف العالم")}
-        </h2>
+        <h2>{t("exploreTheWorld")}</h2>
         <button onClick={directory}>
-          {t("Annuaire|Directory|目录|الدليل")}
+          {t("directory")}
           <ArrowRight />
         </button>
       </div>
       <div className="toolbar">
         <button aria-pressed={countryTab} onClick={() => toggleTab(true)}>
-          {t("Pays|Countries|国家|البلدان")}
+          {t("countries")}
         </button>
         <button aria-pressed={!countryTab} onClick={() => toggleTab(false)}>
-          {t("Organisations|Organizations|组织|المنظمات")}
+          {t("organizations")}
         </button>
       </div>
       <div className="chips">
@@ -71,28 +69,16 @@ export function DiscoverPage() {
   );
   return layout(
     <>
-      {section(
-        "Grands rassemblements|Major gatherings|大型聚会|اللقاءات الكبرى",
-        featured,
-        () => go("results", { collection: "major-gatherings" }),
+      {section("majorGatherings", featured, () =>
+        go("results", { collection: "major-gatherings" }),
       )}
-      {section(
-        "Prochainement en ligne|Coming up online|线上预告|قريباً عبر الإنترنت",
-        online,
-        () => go("online"),
-      )}
-      {section(
-        "Derniers replays|Latest replays|最新回放|أحدث التسجيلات",
-        replays,
-        () => go("online", { archive: "replay" }),
+      {section("comingUpOnline", online, () => go("online"))}
+      {section("latestReplays", replays, () =>
+        go("online", { archive: "replay" }),
       )}
       {explore}
       <section>
-        <h2>
-          {t(
-            "Explorer par catégorie|Browse by category|按类别探索|استكشف حسب الفئة",
-          )}
-        </h2>
+        <h2>{t("browseByCategory")}</h2>
         <div className="chips">
           {categories.map((s, i) => (
             <button

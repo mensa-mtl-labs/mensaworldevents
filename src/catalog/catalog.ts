@@ -1,5 +1,5 @@
 import { createSearch } from "../services/searchService.ts";
-import { languages } from "../i18n/programLabels.ts";
+import { languages } from "../i18n/messages.ts";
 import { catalogService } from "../services/catalogProvider.ts";
 import { majorIds } from "./editorial.ts";
 import type { EventItem, Place } from "./catalogModel.ts";
@@ -21,23 +21,31 @@ export function majorGatherings(items: EventItem[]) {
   return catalog.select(items, majorIds);
 }
 export const categories = [
-  "Rassemblements internationaux|International gatherings|国际聚会|لقاءات دولية",
-  "Rassemblements nationaux|National gatherings|全国聚会|لقاءات وطنية",
-  "Rencontres locales|Local meetups|本地聚会|لقاءات محلية",
-  "Culture|Culture|文化|ثقافة",
-  "Jeux|Games|游戏|ألعاب",
-  "Conférences et ateliers|Talks and workshops|讲座与工作坊|محاضرات وورش",
-  "Sport et plein air|Outdoors|户外运动|رياضة وطبيعة",
-  "Groupes d’intérêt|Interest groups|兴趣小组|مجموعات الاهتمام",
-  "Voyages et séjours|Trips|旅行|رحلات",
-  "Familles|Family|家庭|عائلات",
-  "Vie associative|Governance|组织事务|اجتماعات رسمية",
-  "Autres|Other|其他|أخرى",
+  "internationalGatherings",
+  "nationalGatherings",
+  "localMeetups",
+  "culture",
+  "games",
+  "talksAndWorkshops",
+  "outdoors",
+  "interestGroups",
+  "trips",
+  "family",
+  "governance",
+  "other",
 ];
 
+export const prices = {
+  free: "free",
+  paid: "paid",
+  unknown: "priceNotProvided",
+};
+export const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 export type Filters = Record<string, string | undefined>;
 export function parseFilters(raw: Record<string, unknown>): Filters {
   const allowed: Record<string, RegExp> = {
+    price: /^(free|paid|unknown)$/,
+    days: /^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$/,
     q: /^.{1,150}$/u,
     from: /^\d{4}-\d\d-\d\d$/,
     to: /^\d{4}-\d\d-\d\d$/,
@@ -52,7 +60,7 @@ export function parseFilters(raw: Record<string, unknown>): Filters {
     hour: /^[0-3]$/,
     continent: /^[0-5]$/,
     duration: /^(long|short)$/,
-    zone: /^[A-Za-z0-9_+/-]{1,60}$/,
+    zone: /^(?:[A-Za-z0-9_+/-]{1,60}|[+-](?:0\d|1[0-3]):[0-5]\d|\+14:00)$/,
     archive: /^(past|replay)$/,
     list: /^yes$/,
   };
@@ -114,6 +122,7 @@ export function matches(
     !f[key] || f[key]?.split(",").includes(String(value));
   if (!includes("org", e.org) && !(e.co && includes("org", e.co))) return false;
   if (
+    !includes("price", e.price ?? "unknown") ||
     !includes("format", e.format) ||
     !includes("cat", e.category) ||
     !includes("continent", p?.continent) ||
@@ -135,6 +144,23 @@ export function matches(
     (f.to && dateKey(e.start, zone).slice(0, 10) > f.to)
   )
     return false;
+  if (f.days) {
+    const start = Math.max(
+      Date.parse(dateKey(e.start, zone).slice(0, 10)),
+      f.from ? Date.parse(f.from) : -Infinity,
+    );
+    const end = Math.min(
+      Date.parse(dateKey(e.end - 1, zone).slice(0, 10)),
+      f.to ? Date.parse(f.to) : Infinity,
+    );
+    let found = false;
+    for (let d = start; d <= end && d < start + 7 * day; d += day)
+      if (includes("days", weekdays[new Date(d).getUTCDay()])) {
+        found = true;
+        break;
+      }
+    if (!found) return false;
+  }
   if (
     f.hour &&
     (e.allDay ||

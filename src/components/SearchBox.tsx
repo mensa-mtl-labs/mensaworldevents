@@ -14,6 +14,7 @@ type Props = {
   value: string;
   results: SearchResults;
   directory: boolean;
+  online?: boolean;
   onChange: (q: string) => void;
   onEvent: (event: EventItem) => void;
   onOrganization: (id: string) => void;
@@ -23,6 +24,7 @@ export function SearchBox({
   value,
   results,
   directory,
+  online,
   onChange,
   onEvent,
   onOrganization,
@@ -33,14 +35,14 @@ export function SearchBox({
   const [active, setActive] = useState(-1);
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
-  const label = directory
-    ? t("Organisation|Organization|组织|منظمة")
-    : t(
-        "Ville, événement, organisation…|City, event, organization…|城市、活动、组织…|مدينة، فعالية، منظمة…",
-      );
+  const label = online
+    ? t("eventTopicOrganization")
+    : directory
+      ? t("organizationSearch")
+      : t("cityEventOrganization");
   const groups = [
     {
-      title: t("Événements|Events|活动|فعاليات"),
+      title: t("events3"),
       icon: CalendarDays,
       options: directory
         ? []
@@ -55,7 +57,7 @@ export function SearchBox({
           })),
     },
     {
-      title: t("Organisations|Organizations|组织|المنظمات"),
+      title: t("organizations"),
       icon: Building2,
       options: results.organizations.slice(0, 3).map((code) => ({
         title: org(code),
@@ -64,22 +66,23 @@ export function SearchBox({
       })),
     },
     {
-      title: t("Lieux|Locations|地点|الأماكن"),
+      title: t("locations"),
       icon: MapPin,
-      options: directory
-        ? []
-        : [
-            ...results.countries.map((code) => ({
-              title: country(code),
-              detail: t("Pays|Country|国家|بلد"),
-              select: () => onLocation(code),
-            })),
-            ...results.cities.map((city) => ({
-              title: city.city,
-              detail: country(city.code),
-              select: () => onLocation(city.code, city.key),
-            })),
-          ].slice(0, 4),
+      options:
+        directory || online
+          ? []
+          : [
+              ...results.countries.map((code) => ({
+                title: country(code),
+                detail: t("countrySuggestion"),
+                select: () => onLocation(code),
+              })),
+              ...results.cities.map((city) => ({
+                title: city.city,
+                detail: country(city.code),
+                select: () => onLocation(city.code, city.key),
+              })),
+            ].slice(0, 4),
     },
   ];
   const choices = groups.flatMap((group) => group.options);
@@ -156,7 +159,7 @@ export function SearchBox({
           className="suggestions"
           id={id}
           role="listbox"
-          aria-label={t("Suggestions|Suggestions|建议|اقتراحات")}
+          aria-label={t("suggestions")}
           ref={list}
           onMouseDown={(e) => e.preventDefault()}
         >
