@@ -1,12 +1,15 @@
+import { createSearch } from "../services/searchService.ts";
+import { languages } from "../i18n/programLabels.ts";
 import { catalogService } from "../services/catalogProvider.ts";
 import { majorIds } from "./editorial.ts";
 import type { EventItem, Place } from "./catalogModel.ts";
 import { dateKey, day } from "./catalogDates.ts";
 export { dateKey, day };
 export type { EventItem, Place };
-export { languages } from "../i18n/programLabels.ts";
+export { languages };
 export const { snapshot, catalog } = await catalogService.load();
 export const { events, cities, organizations: organizers } = snapshot;
+export const search = createSearch(snapshot, languages);
 export const places = cities.filter((p) => p.key === p.code);
 export const orgs: Record<string, string> = Object.fromEntries(
   organizers.filter((o) => o.name).map((o) => [o.id, o.name!]),
@@ -99,8 +102,6 @@ export function distance(a: Pick<Place, "x" | "y">, b: Pick<Place, "x" | "y">) {
     )
   );
 }
-const normalize = (s: string) =>
-  s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 export function matches(
   e: EventItem,
   f: Filters,
@@ -146,22 +147,5 @@ export function matches(
     !includes("duration", e.end - e.start >= day ? "long" : "short")
   )
     return false;
-  if (
-    f.q &&
-    !normalize(
-      [
-        e.org,
-        orgs[e.org],
-        e.org === "FB" ? "Far and Bright" : "",
-        e.tag,
-        e.venue,
-        ...(e.program?.destinations ?? []),
-        p?.city,
-        p?.region,
-        ...Object.values(e.texts).flatMap((t) => [t.title, t.description]),
-      ].join(" "),
-    ).includes(normalize(f.q.trim()))
-  )
-    return false;
-  return true;
+  return !f.q || search.matches(e, f.q);
 }
