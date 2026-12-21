@@ -98,6 +98,18 @@ The interface and map use colors inspired by [MensaTubes](https://mensa-mtl-labs
 
 Keep the router entry point in `src/router.tsx`. TanStack generates `src/routeTree.gen.ts` from the route files. Add a screen in `src/pages/` and register it in `src/routes/`. Routes can share a page, as the online, replay, country and category routes do with `CatalogPage`. Keep modules used by Node tests and prerendering independent of browser APIs.
 
+## Search
+
+Try `AMG Malaysia`, `Villach EMAG`, `IBD Korea` or `Mensa Allemagne`. The search box groups suggestions by event, organization and location. Use the arrow keys to select a suggestion, Enter to open it and Escape to dismiss the list. Enter without a selection runs the search. Choosing a location replaces the text with country or city filters. A city selection uses the active radius or defaults to 50 km. Search text stays in the `q` URL parameter until cleared or replaced.
+
+`src/services/searchService.ts` builds an in-memory index once from the loaded snapshot. The portal applies the current date range, view and structured filters first. Every query term must match, in any order. Exact matches rank above prefixes. Words with at least five letters allow one insertion, deletion, substitution or adjacent transposition. Chinese and Arabic also support matches within words. Equal scores favor recurring editions, then retain the input order. Explicit date sorting takes precedence in the listing.
+
+The index includes supplied event texts across languages, venue and destination names, country labels in all four interface languages, hosts, co-hosts, tags and years. It uses no translation service. Country-only tours do not inherit an unconfirmed departure city.
+
+### Future Supabase integration
+
+The static demo sends no search requests. For a larger members-only catalog, move filtering and ranking together into an authenticated database query. A Supabase RPC could combine PostgreSQL full-text search with trigram similarity and return grouped matches. Apply access rules before computing suggestions or counts. Add asynchronous loading, cancellation and error handling at the portal boundary. Keep the URL contract and the search regression cases when comparing database results to the local ranking.
+
 ## Catalog architecture
 
 The portal consumes one JSON-compatible snapshot. `src/services/catalogProvider.ts` selects the local object assembled by `src/data/demo/demoCatalog.ts`. `src/services/catalogService.ts` loads it asynchronously and builds the indexes once per service instance. `src/catalog/catalog.ts` connects it to filters, the directory, routing and UI. `src/catalog/catalogIndex.ts` provides lookups by event, organizer, parent and recurring series. It accepts a snapshot directly, so tests and future providers can use the same queries.
